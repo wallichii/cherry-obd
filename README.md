@@ -9,7 +9,7 @@ flowchart LR
     end
     subgraph ESP32 固件 obd-reader
         TR[SN65HVD230<br/>GPIO17/18 500kbps]
-        FW[固件 0.5.x<br/>OBD轮询 · BMS统计 · 帧路由<br/>历史存储 LittleFS · 日志固化]
+        FW[固件 0.6.x<br/>OBD轮询 · BMS统计 · 帧路由<br/>历史存储 LittleFS · 日志固化]
         BLE[BLE GATT<br/>LESC配对鉴权]
     end
     subgraph 微信小程序
@@ -29,10 +29,13 @@ flowchart LR
 - 转速、车速、冷却液温度、控制模块电压、燃油液位（200ms 轮询，5 秒未刷新自动过期显示 `--`）
 
 **电池信息（BMS，106 串电芯 / 28 路温度）**
-- 已解码（小蚂蚁私有 CAN 定稿字段）：总压、SOC、续航、瞬时功率、充电电流/充电标志、整车状态，
+- 已解码（小蚂蚁私有 CAN 定稿字段）：总压与 12V 低压（`0x450`）、真实 SOC（`0x314` b4-5，两位小数）、
+  续航/瞬时功率/整车状态（`0x403`）、充电标志与表显档位（`0x469` b6 充电 → `CHARGING`）、充电电流（`0x473`）、
+  标称总电量与 SOH（`0x46A`，SOH 为车端标定量 100%），剩余电量按 总电量×SOC 推导，
   以及 106 串单体电压（`0x541~0x558`+`0x561~0x563`）、28 路温度探头（`0x559~0x55C`，值−40=℃）与单体求和；
   依据与原始抓包见 `docs/captures/`
-- 待定字段显示 `--`：放电电流、SOH、剩余电量、12V、百公里电耗（mux 轮播帧留待后续工况差分）；0x392 状态机仅调试台可见
+- 待定字段显示 `--`：母线电压、电池组功率、放电电流、本次里程、百公里电耗、休眠状态（mux 轮播帧留待后续工况差分）；0x392 状态机仅调试台可见
+- 小程序电量卡片：水涨船高水位环（水位高度=SOC%），充电中叠加双层波浪并显示「充电中」标签，电量按 ≥50% 绿 / 20%~50% 琥珀 / <20% 红分档配色，满电显示 `100%` 不带小数
 - 无定稿数据可用 Mock 演示（串口 `mock 1`）；小程序历史统计自动过滤 Mock 标记记录
 
 **CAN 状态**
@@ -80,7 +83,7 @@ cherry-obd/
 │   ├── ble_service.*      BLE GATT：配对鉴权、命令队列、快照、历史同步、MTU
 │   ├── stats_store.*      统计记录存储（64B 结构、轮转、断电恢复）
 │   ├── log_store.*        运行日志固化（4×32KB 循环覆盖）
-│   ├── bms_data.*         BMS 定稿字段解码（0x450/0x403/0x469/0x473）与 Mock
+│   ├── bms_data.*         BMS 定稿字段解码（0x450/0x403/0x469/0x314/0x473/0x46A）与 Mock
 │   └── device_identity.*  MAC 派生设备名/绑定码、串口 id/unpair/log 命令
 ├── wechat-miniprogram/    微信小程序（原生，无构建）
 │   ├── behaviors/conn-bar.js   连接状态条 behavior（页面复用）
@@ -116,7 +119,7 @@ arduino-cli compile --fqbn esp32:esp32:esp32s3 ./obd-reader
 arduino-cli upload -p /dev/cu.usbmodemXXXX --fqbn esp32:esp32:esp32s3 ./obd-reader
 ```
 
-串口命令（921600）：`id` 设备标识 · `status` 运行状态 · `mock 0/1` 模拟数据 · `unpair` 解除绑定 · `log` / `log N` / `log clear` 日志 · `can` CAN 控制器状态 · `uds` 定向 UDS 诊断（读其他 ECU 的 DID，如 `uds 708 scan f180 f1bf`）。
+串口命令（921600）：`id` 设备标识 · `status` 运行状态 · `mock 0/1` 模拟数据 · `unpair` 解除绑定 · `log` / `log N` / `log clear` 日志 · `can` CAN 控制器状态 · `diag` 只放行 0x700~0x7FF 诊断帧（不受限流约束）· `raw <fps>` 运行时改原始帧限流（0=关）· `uds` 定向 UDS 诊断（读其他 ECU 的 DID，如 `uds 708 scan f180 f1bf`）。
 
 ### 2. 运行小程序
 
@@ -153,6 +156,7 @@ bun /tmp/test_multicloud.js # 多云签名与 Python 标准库交叉验证
 
 | 版本 | 内容 |
 |---|---|
+| 固件 0.6.0 / 小程序 | BMS 字段补全：真实 SOC 改源 `0x314`（两位小数）、12V 改源 `0x450` b0、SOH/总电量 `0x46A`、充电状态 `0x469` b6 → `CHARGING`；串口新增 `diag`/`raw`、`uds` 响应上限 256；小程序电量卡片改为水涨船高水位环（充电动画、分档配色、满电无小数、状态中文文案） |
 | 固件 0.5.16 | 串口 `uds` 定向诊断（ISO-TP 单帧/多帧、DID 批量扫描），用于车身域状态与未知 DID 探查 |
 | 固件 0.5.15 | BMS 定稿字段解码（0x450/0x403/0x469/0x473），BLE 推送与统计按字段组判鲜；CAN/OBD 串口诊断（`can` 命令、引脚探测、状态变化落盘）；串口原始帧恢复 40fps 限流；抓包归档 `docs/captures/` |
 | 固件 0.5.7 / 协议 1.3.0 | 运行日志固化、OBD 非阻塞状态机、MTU 自适应、断开会话复位、历史索引表、bus-off 退避、BLE init 重试、notify 单上下文 |
@@ -161,11 +165,11 @@ bun /tmp/test_multicloud.js # 多云签名与 Python 标准库交叉验证
 | 固件 0.3.0 | MAC 派生设备名/绑定码、串口 `id` 查询、绑定码工具 |
 | 固件 0.2.x | BLE GATT 服务、1Hz 快照、sniff 嗅探、OBD 轮询修复 |
 
-版本规则：固件 `x.y.z`（x 架构/不兼容、y 功能、z 修复），大版本保持 0.5 内递增；协议版本独立演进（hello 的 `proto` 字段）。
+版本规则：固件 `x.y.z`（x 架构/不兼容、y 功能、z 修复），当前 0.6.x；协议版本独立演进（hello 的 `proto` 字段）。
 
 ## 已知限制
 
-- BMS 仅接入定稿字段：单体电压/温度明细、放电电流等留待多工况差分解码（方法与抓包见 `docs/captures/`，流程见 AGENT.md「常见修改任务」）
+- BMS 仅接入定稿字段：放电电流、百公里电耗、母线电压等仍留待多工况差分解码（方法与抓包见 `docs/captures/`，流程见 AGENT.md「常见修改任务」）
 - 历史统计在设备端约 12.8 天滚动；更早数据需提前导出 CSV/OSS
 - 小程序本地缓存 500 条，清微信缓存后可从设备重新全量同步
 - OSS 的 AK/SK 明文存于本机 storage（无后端约束下的取舍），建议子账号最小权限

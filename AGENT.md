@@ -43,13 +43,13 @@ bun /tmp/test_<name>.js
 | `obd-reader.ino` | setup/loop：OBD 轮询状态机接入、mock、串口命令分发 | 加轮询逻辑 |
 | `can_bus.h/.cpp` | TWAI 驱动安装/收发、bus-off 退避恢复（2s→10s） | 引脚/波特率在 config.h |
 | `obd2.h/.cpp` | OBD2 Mode01 **非阻塞**状态机：`obd2Start/obd2Poll/obd2Active`；`obd2OnFrame` 由帧路由回调做响应匹配 | 加 PID 解析在 ino 的 `printPidValue` |
-| `frame_router.h/.cpp` | 所有收到的 CAN 帧统一入口 `frameRouterPump/Frame`：OBD 匹配 → BMS 解码（`bmsDataOnFrame`）→ 串口打印（40帧/s 限流）→ sniff 转发 → 统计计数（fps/总帧/唯一ID/REC/TEC） | 加帧级过滤/统计 |
+| `frame_router.h/.cpp` | 所有收到的 CAN 帧统一入口 `frameRouterPump/Frame`：OBD 匹配 → BMS 解码（`bmsDataOnFrame`）→ 串口打印（默认 40帧/s 限流，`raw <fps>` 运行时调整、`diag` 放行 0x700~0x7FF 诊断帧）→ sniff 转发 → 统计计数（fps/总帧/唯一ID/REC/TEC） | 加帧级过滤/统计 |
 | `uds_client.h/.cpp` | 串口 `uds` 命令：按物理地址发 UDS 请求，ISO-TP 单帧/多帧（自动回 FlowControl），支持 `scan` 批量读 DID；等待期间自行 `canReceive` 并顺带 `bleServiceLoop()` | 加服务/DID 扫描策略 |
 | `ble_service.h/.cpp` | GATT 服务、LESC 配对（绑定码 passkey）、命令队列（FreeRTOS）、JSON 收发、1Hz 快照、hist 同步泵、MTU 校验、notify 发送任务 | **协议改动主战场** |
 | `stats_store.h/.cpp` | 64B 统计记录、LittleFS 分段轮转、常驻文件索引表、撕裂写恢复、NVS bootId、`BeginSync/SyncNext` 同步游标 | 记录布局/采样逻辑 |
 | `log_store.h/.cpp` | 事件日志 4×32KB 循环、`logStorePrintf`、串口 dump/clear | 加日志点 |
-| `bms_data.h/.cpp` | `BmsData` 结构（106 串/28 温）；定稿字段解码：0x450 总压、0x403 整车状态/续航/瞬时功率、0x469 SOC/充电标志、0x473 充电电流、0x541~0x558+0x561~0x563 单体电压（106 串）、0x559~0x55C 温度（28 路 −40），按 `fieldMs[BF_*]` 字段组判鲜；Mock 生成兜底 | 字段依据 `docs/captures/README.md` |
-| `device_identity.h/.cpp` | MAC→设备名/6位绑定码（`bindCodeFromMac`，splitmix 混合）、串口单行命令（id/unpair/mock/status/log/can） | 加串口命令 |
+| `bms_data.h/.cpp` | `BmsData` 结构（106 串/28 温）；定稿字段解码：0x450 总压+12V(b0×0.1)、0x403 整车状态/续航/瞬时功率、0x314 真实SOC(b4-5×0.01 两位小数)、0x469 充电标志(b6=0x40)/表显档位、0x473 充电电流、0x46A 总电量/SOH(b3)、0x541~0x558+0x561~0x563 单体电压（106 串）、0x559~0x55C 温度（28 路 −40），按 `fieldMs[BF_*]` 字段组判鲜；Mock 生成兜底 | 字段依据 `docs/captures/README.md` |
+| `device_identity.h/.cpp` | MAC→设备名/6位绑定码（`bindCodeFromMac`，splitmix 混合）、串口单行命令（id/unpair/mock/status/log/can/diag/uds/raw） | 加串口命令 |
 
 ### 小程序 `wechat-miniprogram/`
 
@@ -57,18 +57,18 @@ bun /tmp/test_<name>.js
 |---|---|
 | `utils/ble.js` | BLE 单例：扫描过滤（`CherryOBD` 前缀）、连接/MTU/订阅、鉴权等待重试、断线退避重连（1/2/4s×3）、命令写入（20B 分片+`\n`）、快照解析、**历史同步状态机**（水位/缺口/超时/续传）、本地持久化、事件总线 |
 | `utils/protocol.js` | UUID 常量、命令构造（`buildSubCmd/buildHistCmd/...`）、消息解析（`applySnapshot` 合并 m/bs/c/tp/can）、`PROTO_VERSION` 与兼容判断 |
-| `utils/format.js` | **字段映射单源**：`formatSnapshot(snap)` 产出两页全部展示 key；`describeLink/relTime/fmtUptime/buildCells/buildTemps/FL` |
+| `utils/format.js` | **字段映射单源**：`formatSnapshot(snap)` 产出两页全部展示 key（含 SOC 水位/波浪样式、分档 class、充电标志、状态中文 `stateLabel`、满电无小数）；`describeLink/relTime/fmtUptime/buildCells/buildTemps/FL` |
 | `utils/oss.js` | 5 家云签名分发（aliyun/baidu=V1、tencent=q-sign、huawei/s3=V4）+ 纯 JS SHA1/SHA256/HMAC + 配置 + 上传/列表/下载 |
 | `utils/export.js` | CSV 生成/解析（25 列、单位缩放、与导出互逆） |
 | `behaviors/conn-bar.js` | 连接状态条 behavior：订阅 ble 事件、1s 倒计时、跳设备页；页面只写 `applySnapshot` |
-| `pages/vehicle|battery` | 数据页：`behaviors: [connBar]` + `applySnapshot` 调 `format.formatSnapshot`；battery 另含历史卡片与导出/导入/OSS 按钮 |
+| `pages/vehicle|battery` | 数据页：`behaviors: [connBar]` + `applySnapshot` 调 `format.formatSnapshot`；电量卡片为水涨船高水位环（充电叠加双层波浪、三档配色见 app.wxss `.soc-ring`）；battery 另含历史卡片与导出/导入/OSS 按钮 |
 | `pages/device` | 扫描列表、连接/断开、配对提示 |
 | `pages/settings` | OSS 配置表单（provider/endpoint/bucket/ak/sk/region/pathStyle/prefix/自动上传） |
 
 ### 调试台 `debug/`
 `index.html`（实时 OBD/CAN）、`bms.html`（嗅探统计 + 定稿字段解码面板）、`bind.html`（绑定码/标签打印）、`log.html`（日志拉取/过滤/下载）；公共 `serial.js`（`CherrySerial.openPort(onText, onDisconnect)` → `{write, close}`）、`style.css`。
 
-## 4. BLE 协议规范（协议版本 1.3.0）
+## 4. BLE 协议规范（协议版本 1.4.0）
 
 ### GATT
 
@@ -132,6 +132,7 @@ bun /tmp/test_<name>.js
 8. **连接条/生命周期用 `behaviors/conn-bar.js`**，页面不得复制订阅/倒计时代码。
 9. **配置项**：小程序 OSS 配置若加字段，需同步 `oss.js` 的 `defaultConfig/getConfig/saveConfig` 三处白名单（已知易漏点，改完自查）。
 10. **CSV 25 列**：`export.js` 的表头/生成/解析三处 + battery 汇总，加字段需全同步；缩放单位（×100/×10/×1000）勿错。
+11. **小程序 SOC 展示口径**：`socText` 两位小数、满电（≥99.995）显示 `100` 不带小数；水位高度=SOC%；分档配色（≥50% 绿 / 20%~50% 琥珀 / <20% 红）只在 `app.wxss` 的 `.soc-ring` 变量与 `.soc-low/.soc-mid` 定义，wxml 只挂 `socLevelClass`；百分号固定中性色不跟档位；波浪 SVG 颜色需与三档水体色同步（app.wxss 内六处 data URI）。
 
 ## 7. 常见任务操作指南
 
@@ -153,7 +154,7 @@ bun /tmp/test_<name>.js
 
 **加一家云厂商**：`oss.js` 的 `PROVIDERS` 表 + `signRequest` 分发 + 新签名函数（用 Python `hmac/hashlib` 写对照测试交叉验证！）+ `settings.js` 的 `PROVIDER_HINTS` + 可能的 `settings.wxml`（pathStyle 条件）。
 
-**BMS 协议解码（总览 + 106 串单体 + 28 路温度均已定稿接入）**：`bms_data.cpp` 按 ID 缓存帧、tick 统一解码并标 `BF_*` 字段组；BLE 推送与统计采样均按组判鲜。加新字段：`bmsDataOnFrame` 缓存 case → `updateDecodedBms` 填字段并标组 → 小程序/format 已有 key 即自动展示，无需动 ble 协议。剩余待定（0x403 b2 能耗、0x318 电流、0x450 b4-5 递增量、0x400/0x46x mux）沿用多工况差分法：`docs/captures/` 存有原始抓包与 `esp_capture.py`/`esp_diff.py` 可复用。
+**BMS 协议解码（总览 + 106 串单体 + 28 路温度 + 12V/SOC/SOH 均已定稿接入）**：`bms_data.cpp` 按 ID 缓存帧、tick 统一解码并标 `BF_*` 字段组；BLE 推送与统计采样均按组判鲜。加新字段：`bmsDataOnFrame` 缓存 case → `updateDecodedBms` 填字段并标组 → 小程序/format 已有 key 即自动展示，无需动 ble 协议。关键口径（详见 `docs/captures/README.md`）：SOC 唯一连续口径是 `0x314` b4-5（×0.01，两位小数），`0x469` b1 只是仪表 10% 档位不可当电量；12V = `0x450` b0 ×0.1（`0x520` b0 是锯齿计数，已否定）；SOH = `0x46A` b3 车端标定常量；充电状态由 `0x469` b6==0x40 判定（优先级高于 `0x403` b0）。剩余待定（0x403 b2 能耗、0x318 电流、0x450 b4-5 递增量、0x400/0x46x mux）沿用多工况差分法：`docs/captures/` 存有原始抓包与 `esp_capture.py`/`esp_diff.py` 可复用。
 
 ## 8. 测试
 
@@ -173,6 +174,7 @@ bun /tmp/test_<name>.js
 
 - **review 遗留（未修）**：固件 `snprintf` 累加无 clamp（当前值域不可达）、`millis()` 49.7 天回绕（车上靠断电覆盖）、StatsRecord 无版本字段；小程序 `cell-stat` 样式两页仍重复、`pad2/num/fixed` 有副本、测试未入库、`settings` 表单 schema 未做、`ble.js` 876 行未拆分（路由表/history 状态机/storage 适配是既定方向）
 - **设备端日志/统计的时钟**：epoch 仅在 APP 连接下发后有效；分析用 `bootId+uptime` 对时
+- **车上存在内部诊断会话**（`0x7E2`→`0x7EA` 读 VIN、`0x706`→`0x716` 短 DID）：我们主动向 706/716 发 UDS 无响应，只能被动嗅探（串口 `diag` 命令放行 0x700~0x7FF 免限流）
 - **串口命令解析**在 `device_identity.cpp`，单行缓冲 64 字节；`uds` 等待响应时会直接 `canReceive`，这段时间原始帧统计/sniff 会短暂停流
 - **烧录端口名会变**（每次 USB 枚举），`usbmodem` 后缀不固定
 - 小程序无 crypto、无后端：签名全靠 `oss.js` 纯 JS 实现；`wx.setStorageSync` 明文（决策：靠子账号最小权限兜底）
