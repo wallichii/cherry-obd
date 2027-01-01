@@ -15,16 +15,51 @@ struct IdCache {
   uint8_t dlc;
   uint8_t data[8];
 };
-static IdCache s_c450;  // b0=温度(÷2−40) b2-3=总压(1V)
+// 单体电压帧：0x541~0x558 共24帧→串0..95，0x561/0x562→串96..103，0x563前2窗口→串104..105
+#define BMS_CELL_FRAME_COUNT 27
+// 温度帧：0x559~0x55C 逐字节，值-40=℃，0xFF=该路无效
+#define BMS_TEMP_FRAME_COUNT 4
+// 单体电压合法带（超出视为无效值，如未装配位/FFFF）
+#define BMS_CELL_MV_MIN 1000
+#define BMS_CELL_MV_MAX 4500
+
+static IdCache s_c450;  // b2-3=总压(1V)
 static IdCache s_c403;  // b0=整车状态 b3低4位+b4=续航(0.1km) b6-7=瞬时功率(W)
-static IdCache s_c469;  // b1=SOC% b4=电池温度(℃) b6=充电标志(0x40=充电)
+static IdCache s_c469;  // b1=SOC% b6=充电标志(0x40=充电)
 static IdCache s_c473;  // b1=充电电流×0.1，仅充电时段发送
+static IdCache s_cellFrames[BMS_CELL_FRAME_COUNT];
+static IdCache s_tempFrames[BMS_TEMP_FRAME_COUNT];
+
+// 帧槽号 → 单体起始串号；末槽(0x563)只有2个有效窗口
+static uint8_t cellBaseIndex(uint8_t slot) {
+  return (slot < 24) ? (uint8_t)(slot * 4) : (uint8_t)(96 + (slot - 24) * 4);
+}
+
+static uint8_t cellWindowCount(uint8_t slot) {
+  return (slot == BMS_CELL_FRAME_COUNT - 1) ? 2 : 4;
+}
+
+static int cellFrameSlot(uint32_t id) {
+  if (id >= 0x541 && id <= 0x558) {
+    return (int)(id - 0x541);
+  }
+  if (id >= 0x561 && id <= 0x563) {
+    return 24 + (int)(id - 0x561);
+  }
+  return -1;
+}
+
+static int tempFrameSlot(uint32_t id) {
+  return (id >= 0x559 && id <= 0x55C) ? (int)(id - 0x559) : -1;
+}
 
 static void clearIdCache() {
   memset(&s_c450, 0, sizeof(s_c450));
   memset(&s_c403, 0, sizeof(s_c403));
   memset(&s_c469, 0, sizeof(s_c469));
   memset(&s_c473, 0, sizeof(s_c473));
+  memset(s_cellFrames, 0, sizeof(s_cellFrames));
+  memset(s_tempFrames, 0, sizeof(s_tempFrames));
 }
 
 void bmsDataInit() {
@@ -48,12 +83,19 @@ void bmsDataOnFrame(uint32_t id, const uint8_t* data, uint8_t len) {
     return;
   }
   IdCache* c = nullptr;
-  switch (id) {
-    case 0x450: c = &s_c450; break;
-    case 0x403: c = &s_c403; break;
-    case 0x469: c = &s_c469; break;
-    case 0x473: c = &s_c473; break;
-    default: return;  // 其余ID（mux轮播/待定帧）不解码
+  int slot = cellFrameSlot(id);
+  if (slot >= 0) {
+    c = &s_cellFrames[slot];
+  } else if ((slot = tempFrameSlot(id)) >= 0) {
+    c = &s_tempFrames[slot];
+  } else {
+    switch (id) {
+      case 0x450: c = &s_c450; break;
+      case 0x403: c = &s_c403; break;
+      case 0x469: c = &s_c469; break;
+      case 0x473: c = &s_c473; break;
+      default: return;  // 其余ID（mux轮播/待定帧）不解码
+    }
   }
   c->dlc = (len > 8) ? 8 : len;
   memcpy(c->data, data, c->dlc);
@@ -86,36 +128,120 @@ static void updateState(uint32_t now) {
   }
 }
 
-// 温度明细：0x469 b4 与 0x450 b0 两路已定稿温度，汇总取有效路的最小/最大/均值
+// 温度明细：0x559~0x55C 逐字节 −40=℃，按探头下标对齐写入，0xFF 路置 0（APP 显示 --）
 static void updateTemps(uint32_t now) {
-  bool f469 = srcFresh(s_c469, now) && s_c469.dlc >= 5;
-  bool f450 = srcFresh(s_c450, now) && s_c450.dlc >= 1;
-  if (!f469 && !f450) {
+  bool any = false;
+  uint32_t newest = 0;
+  uint8_t n = 0;
+  uint8_t lastValid = 0;
+  float tmax = 0.0f, tmin = 0.0f, tsum = 0.0f;
+  for (uint8_t s = 0; s < BMS_TEMP_FRAME_COUNT; s++) {
+    const IdCache& c = s_tempFrames[s];
+    bool fresh = srcFresh(c, now);
+    if (fresh) {
+      any = true;
+      if (c.ms > newest) {
+        newest = c.ms;
+      }
+    }
+    for (uint8_t b = 0; b < 8; b++) {
+      uint8_t idx = (uint8_t)(s * 8 + b);
+      if (idx >= BMS_MAX_TEMPS) {
+        break;
+      }
+      float v = 0.0f;
+      if (fresh && b < c.dlc && c.data[b] != 0xFF) {
+        v = (float)c.data[b] - 40.0f;
+        if (n == 0 || v > tmax) {
+          tmax = v;
+        }
+        if (n == 0 || v < tmin) {
+          tmin = v;
+        }
+        tsum += v;
+        n++;
+        lastValid = (uint8_t)(idx + 1);
+      }
+      s_data.temps[idx] = v;
+    }
+  }
+  if (!any || n == 0) {
     s_data.tempCount = 0;
     s_data.tempProbes = 0;
     return;
   }
-  uint8_t n = 0;
-  float vals[2];
-  if (f469) {
-    vals[n++] = (float)s_c469.data[4];
-  }
-  if (f450) {
-    vals[n++] = s_c450.data[0] / 2.0f - 40.0f;
-  }
-  float tmax = vals[0], tmin = vals[0], tsum = 0.0f;
-  for (uint8_t i = 0; i < n; i++) {
-    s_data.temps[i] = vals[i];
-    tsum += vals[i];
-    if (vals[i] > tmax) tmax = vals[i];
-    if (vals[i] < tmin) tmin = vals[i];
-  }
-  s_data.tempCount = n;
-  s_data.tempProbes = n;
+  s_data.tempCount = lastValid;
+  s_data.tempProbes = BMS_MAX_TEMPS;
   s_data.tmax = tmax;
   s_data.tmin = tmin;
   s_data.tavg = tsum / n;
-  s_data.fieldMs[BF_TEMP] = (f469 && (!f450 || s_c469.ms >= s_c450.ms)) ? s_c469.ms : s_c450.ms;
+  s_data.fieldMs[BF_TEMP] = newest;
+}
+
+// 单体电压明细：27帧定长映射到106串，越界/超量程置0，汇总含单体求和
+static void updateCells(uint32_t now) {
+  bool any = false;
+  uint32_t newest = 0;
+  for (uint8_t s = 0; s < BMS_CELL_FRAME_COUNT; s++) {
+    const IdCache& c = s_cellFrames[s];
+    bool fresh = srcFresh(c, now);
+    if (fresh) {
+      any = true;
+      if (c.ms > newest) {
+        newest = c.ms;
+      }
+    }
+    uint8_t base = cellBaseIndex(s);
+    uint8_t win = cellWindowCount(s);
+    for (uint8_t w = 0; w < win; w++) {
+      uint8_t ci = (uint8_t)(base + w);
+      if (ci >= BMS_MAX_CELLS) {
+        break;
+      }
+      uint16_t mv = 0;
+      uint8_t b = (uint8_t)(w * 2);
+      if (fresh && c.dlc >= (uint8_t)(b + 2)) {
+        uint16_t raw = (uint16_t)((c.data[b] << 8) | c.data[b + 1]);
+        if (raw >= BMS_CELL_MV_MIN && raw <= BMS_CELL_MV_MAX) {
+          mv = raw;
+        }
+      }
+      s_data.cells[ci] = mv;
+    }
+  }
+  if (!any) {
+    s_data.cellCount = 0;
+    return;
+  }
+  int vmax = 0, vmin = 0;
+  uint32_t sumMv = 0;
+  uint16_t n = 0;
+  for (uint16_t i = 0; i < BMS_MAX_CELLS; i++) {
+    uint16_t v = s_data.cells[i];
+    if (v == 0) {
+      continue;
+    }
+    if (n == 0 || (int)v > vmax) {
+      vmax = v;
+    }
+    if (n == 0 || (int)v < vmin) {
+      vmin = v;
+    }
+    sumMv += v;
+    n++;
+  }
+  if (n == 0) {
+    s_data.cellCount = 0;
+    return;
+  }
+  s_data.cellCount = n;
+  s_data.cellTotal = BMS_MAX_CELLS;
+  s_data.vmaxMv = vmax;
+  s_data.vminMv = vmin;
+  s_data.vdiffMv = vmax - vmin;
+  s_data.sumV = (float)sumMv / 1000.0f;
+  s_data.fieldMs[BF_CELL] = newest;
+  s_data.fieldMs[BF_SUMV] = newest;
 }
 
 static void updateDecodedBms(uint32_t now) {
@@ -141,11 +267,12 @@ static void updateDecodedBms(uint32_t now) {
     s_data.cur = (float)s_c473.data[1] / 10.0f;
     s_data.fieldMs[BF_CUR] = s_c473.ms;
   }
+  updateCells(now);
   updateTemps(now);
   updateState(now);
 }
 
-// 生成接近截图数值的模拟BMS数据（106串单体、24路温度），按5Hz刷新
+// 生成接近截图数值的模拟BMS数据（106串单体、28路温度），按5Hz刷新
 static void updateMockBms(uint32_t now) {
   if (!s_mockOn) {
     return;
@@ -186,7 +313,7 @@ static void updateMockBms(uint32_t now) {
   s_data.vminMv = vmin;
   s_data.vdiffMv = vmax - vmin;
 
-  // 24路温度探头：范围约7.0~8.0℃
+  // 28路温度探头：范围约7.0~8.0℃
   for (int i = 0; i < BMS_MAX_TEMPS; i++) {
     s_data.temps[i] = 7.7f + sinf(i * 0.9f + t * 0.15f) * 0.3f;
   }

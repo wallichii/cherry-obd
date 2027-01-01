@@ -2,7 +2,7 @@
 // 页面字段的取值/回退/单位换算单源在此，页面只负责 setData，新增数据页零复制
 
 const CELL_TOTAL = 106
-const TEMP_TOTAL = 24
+const TEMP_TOTAL = 28
 
 // 历史记录 flags 数据组标志位（固件 writeRecord 同步定义）
 const FL = {
@@ -130,7 +130,7 @@ function buildCells(cells, vmax, vmin) {
   return list
 }
 
-// 生成 24 路温度探头展示项
+// 生成 28 路温度探头展示项
 function buildTemps(temps) {
   const list = []
   for (let i = 0; i < TEMP_TOTAL; i++) {

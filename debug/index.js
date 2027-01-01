@@ -201,7 +201,7 @@
         }
       );
       connectedAt = Date.now();
-      setConn('online', '已连接 · 115200');
+      setConn('online', '已连接 · 921600');
       pushLog('sys', '串口已连接，等待固件输出…');
     } catch (err) {
       connection = null;

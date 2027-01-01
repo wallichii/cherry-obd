@@ -9,8 +9,9 @@
 #include "can_bus.h"
 #include "frame_router.h"
 #include "log_store.h"
+#include "uds_client.h"
 
-static char s_cmdLine[16];
+static char s_cmdLine[64];
 static uint8_t s_cmdLen = 0;
 
 void deviceIdentityGetBleMac(uint8_t mac[6]) {
@@ -64,6 +65,7 @@ void deviceIdentityPollSerial() {
         bool isLogClear = (s_cmdLen == 9 && strncmp(s_cmdLine, "log clear", 9) == 0);
         bool isLogN = (s_cmdLen > 4 && strncmp(s_cmdLine, "log ", 4) == 0);
         bool isCan = (s_cmdLen == 3 && strncmp(s_cmdLine, "can", 3) == 0);
+        bool isUds = (s_cmdLen > 4 && strncmp(s_cmdLine, "uds ", 4) == 0);
         if (isId) {
           deviceIdentityPrintLine();
         } else if (isUnpair) {
@@ -95,6 +97,9 @@ void deviceIdentityPollSerial() {
           frameRouterGetCanStats(&cs);
           Serial.printf("[CAND] %s rx=%lu fps=%lu ids=%u\n", diag, (unsigned long)cs.totalFrames,
                         (unsigned long)cs.fps, (unsigned)cs.uniqueIds);
+        } else if (isUds) {
+          // 定向 UDS 诊断：按物理地址读指定 ECU 的 DID（车身状态探查），等待期间自行收帧
+          udsSerialCommand(s_cmdLine + 4);
         }
         s_cmdLen = 0;
       }

@@ -127,7 +127,7 @@ static void printPidValue(uint8_t pid, const uint8_t* v, uint8_t len) {
 }
 
 void setup() {
-  Serial.begin(115200);
+  Serial.begin(SERIAL_BAUD);
   delay(500);
   Serial.println("Cherry OBD firmware starting...");
 

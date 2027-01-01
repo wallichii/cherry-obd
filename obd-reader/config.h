@@ -20,17 +20,21 @@
 
 // ===== 串口原始帧打印限流（帧/秒）=====
 // 仅限制 [CAN] 原始帧打印，不影响OBD值输出、BMS解码和BLE转发
-#define SERIAL_RAW_MAX_FPS 40
+// 现场差分采集期提到 2000（总线实测约 360fps，等于不漏帧）；采集结束回 40 省带宽
+#define SERIAL_RAW_MAX_FPS 2000
+// 串口波特率：全量原始帧约 18KB/s，115200(11.5KB/s) 会被打满导致 loop 卡在阻塞
+// 写串口上、收不到命令行输入，采集期必须用 921600
+#define SERIAL_BAUD 921600
 
 // ===== 版本号（语义化 x.y.z）=====
 // x：架构/协议不兼容变更；y：新增功能/命令/字段；z：问题修复与细节调整
 // 固件版本
 #define FW_VERSION_MAJOR 0
-#define FW_VERSION_MINOR 5
-#define FW_VERSION_PATCH 15
+#define FW_VERSION_MINOR 6
+#define FW_VERSION_PATCH 0
 // 协议版本（hello 消息的 proto 字段），随 BLE 协议字段/命令变化独立递增
 #define PROTO_VERSION_MAJOR 1
-#define PROTO_VERSION_MINOR 3
+#define PROTO_VERSION_MINOR 4
 #define PROTO_VERSION_PATCH 0
 
 #define VERSION_STR_HELPER(x) #x
@@ -47,13 +51,14 @@
 // 嗅探过滤ID数量上限
 #define BLE_SNIFF_MAX_IDS 8
 
-// ===== BMS 数据参数（小蚂蚁 106 串电芯、24 路温度探头）=====
+// ===== BMS 数据参数（小蚂蚁 106 串电芯、28 路温度探头）=====
 #define BMS_MAX_CELLS 106
-#define BMS_MAX_TEMPS 24
+#define BMS_MAX_TEMPS 28
 // 单体电压/温度/总结数据有效期（毫秒）
 #define BMS_VALUE_EXPIRE_MS 5000
-// 单体电压数组每包下发的电芯数量（单包控制在约170字节内，兼容MTU 185）
+// 明细每包数量（单包控制在约170字节内，兼容微信协商的 MTU 185）
 #define BLE_BMS_CELL_CHUNK 28
+#define BLE_BMS_TEMP_CHUNK 14
 
 // ===== 统计记录（LittleFS 存于 spiffs 分区 0x160000 ≈ 1.375MB）=====
 // 采样落盘周期：60s ≈ 12.8天滚动覆盖（18432条×64B，36个32KB分段文件）

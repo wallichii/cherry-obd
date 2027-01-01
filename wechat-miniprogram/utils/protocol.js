@@ -12,7 +12,7 @@ const DEVICE_PREFIX = 'CherryOBD-'
 
 // 协议版本（语义化 x.y.z）：x 不兼容变更，y 新增字段/命令，z 修复
 // 与固件 config.h 的 PROTO_VERSION 保持一致；仅要求主版本 x 相同
-const PROTO_VERSION = '1.3.0'
+const PROTO_VERSION = '1.4.0'
 const PROTO_VERSION_MAJOR = 1
 
 // 时间有效性下限（2020-01-01 UTC），早于此视为设备时间未设置
@@ -116,7 +116,7 @@ function emptySnapshot() {
 // 合并消息到快照：
 // m  -> OBD字段 + BMS汇总（未出现的字段视为过期并移除）
 // c  -> 单体电压分片 {t:'c', o:起始编号, v:[...mV]}，v为空表示清空
-// tp -> 温度数组 {t:'tp', v:[...℃]}，v为空表示清空
+// tp -> 温度分片 {t:'tp', o:起始探头号, v:[...℃]}，v为空表示清空
 // can-> CAN状态 {t:'can', ...}
 function applySnapshot(prev, msg, recvAt) {
   const base = prev
@@ -171,9 +171,16 @@ function applySnapshot(prev, msg, recvAt) {
   }
 
   if (msg.t === 'tp') {
-    base.temps = Array.isArray(msg.v)
-      ? msg.v.filter(function (v) { return isNum(v) })
-      : []
+    if (!Array.isArray(msg.v) || msg.v.length === 0) {
+      base.temps = []
+    } else {
+      const temps = (base.temps || []).slice()
+      const offset = isNum(msg.o) && msg.o >= 0 ? Math.floor(msg.o) : 0
+      msg.v.forEach(function (v, i) {
+        temps[offset + i] = isNum(v) ? v : null
+      })
+      base.temps = temps
+    }
     base.recvAt = recvAt
     return base
   }

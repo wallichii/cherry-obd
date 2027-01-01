@@ -200,7 +200,7 @@
       );
       // 若刚打开时未收到上电日志，则主动发送 id 查询，最多重试若干次
       if (!deviceInfo) startQuery();
-      setConn('online', '已连接 · 115200');
+      setConn('online', '已连接 · 921600');
     } catch (err) {
       connection = null;
       stopQuery();

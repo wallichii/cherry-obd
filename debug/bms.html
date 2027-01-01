@@ -71,6 +71,43 @@
       <div class="decode-body" id="decode-body"></div>
     </section>
 
+    <section class="panel rec-panel">
+      <div class="panel-head">
+        <span class="panel-title">差分录制</span>
+        <span class="panel-hint">同一会话按工况分段 · 导出 txt 供 docs/captures/esp_diff.py 做差分与 mux 探查</span>
+      </div>
+      <div class="rec-bar">
+        <span class="toolbar-label">当前工况</span>
+        <select class="select" id="rec-tag" title="录制中切换工况即自动切段">
+          <option value="静置">静置（解单体电压/温度明细）</option>
+          <option value="行驶">行驶（解放电电流/车速）</option>
+          <option value="充电">充电</option>
+          <option value="操作项">操作项（门窗挡位逐项）</option>
+          <option value="OBD">OBD 轮询（12V）</option>
+        </select>
+        <input class="input" id="rec-name" type="text" placeholder="会话名 / 动作名（录制中改名=切段）"
+               autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary" id="btn-rec">开始录制</button>
+        <button class="btn" id="btn-rec-export" disabled>导出 txt</button>
+        <button class="btn btn-ghost" id="btn-rec-clear">清空</button>
+      </div>
+      <div class="rec-stats">
+        <span class="rec-chip">总时长 <b id="rec-dur">0.0 s</b></span>
+        <span class="rec-chip">总帧数 <b id="rec-frames">0</b></span>
+        <span class="rec-chip">当前段 <b id="rec-seg">—</b></span>
+        <span class="rec-chip">当前段帧率 <b id="rec-fps">0 /s</b></span>
+        <span class="rec-chip">帧数上限 <b id="rec-cap">0</b></span>
+      </div>
+      <div class="rec-log" id="rec-log">
+        <div class="empty-hint small" id="rec-hint">
+          开始录制后切工况、或改会话名（如「锁门」「近光灯」），都会在同一会话内切出一段新的命名段，
+          导出文件名 <code>bms_会话名.txt</code>（再次开始录制会丢弃上次未导出的数据）。<br>
+          录制不受上方 ID 过滤影响；固件 <code>[CAN]</code> 串口打印有限流，录 mux 轮播帧或抓动作瞬时帧前，
+          建议先把 SERIAL_RAW_MAX_FPS 提到 2000 再烧录。
+        </div>
+      </div>
+    </section>
+
     <section class="bms-grid">
       <div class="panel">
         <div class="panel-head">

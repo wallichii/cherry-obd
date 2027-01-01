@@ -10,8 +10,9 @@ attrs[0] = 0
 attrs[1] = 0
 attrs[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
 attrs[3] = 0
-attrs[4] = termios.B115200
-attrs[5] = termios.B115200
+# 0.5.16 起固件串口默认 921600（115200 会被全量原始帧打满，导致命令无响应）
+attrs[4] = 921600
+attrs[5] = 921600
 attrs[6][termios.VMIN] = 0
 attrs[6][termios.VTIME] = 0
 termios.tcsetattr(fd, termios.TCSANOW, attrs)

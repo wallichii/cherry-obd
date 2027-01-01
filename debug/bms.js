@@ -271,6 +271,183 @@
     }
   }
 
+  // ===== 差分录制：同一会话按工况分段，导出固件串口原格式 txt =====
+  var recPanel = $('rec-tag').closest('.panel');
+  var recHint = $('rec-hint');
+  var recTag = $('rec-tag');
+  var recName = $('rec-name');
+  var btnRec = $('btn-rec');
+  var btnRecExport = $('btn-rec-export');
+  var btnRecClear = $('btn-rec-clear');
+  var recDur = $('rec-dur');
+  var recFramesEl = $('rec-frames');
+  var recSegEl = $('rec-seg');
+  var recFpsEl = $('rec-fps');
+  var recLog = $('rec-log');
+
+  var REC_MAX_LINES = 600000;   // 总线实测约 220~260 帧/s，够录 ~40min
+  var recOn = false;
+  var recStartMs = 0;
+  var recEndMs = 0;
+  var recLines = [];
+  var recDropped = 0;
+  var recSegments = [];        // { tag, t0, t1, n, els }
+  var recRecent = [];
+
+  function recRel(now) {
+    return ((now || Date.now()) - recStartMs) / 1000;
+  }
+
+  // 段名：填了会话名以它为准（可逐个动作命名），否则用工况下拉
+  function curRecTag() {
+    var n = recName.value.trim();
+    return n ? n.slice(0, 12) : recTag.value;
+  }
+
+  function maybeReseg() {
+    if (!recOn) return;
+    var tag = curRecTag();
+    var cur = recSegments.length ? recSegments[recSegments.length - 1] : null;
+    if (cur && cur.tag === tag) return;
+    openSegment(tag);
+  }
+
+  function recDuration() {
+    if (recOn) return recRel();
+    return recEndMs ? (recEndMs - recStartMs) / 1000 : 0;
+  }
+
+  function segEls(seg) {
+    if (seg.els) return seg.els;
+    removeHint(recHint);
+    var row = document.createElement('div');
+    row.className = 'seg-row';
+    var tag = document.createElement('span');
+    tag.className = 'sg-tag';
+    tag.textContent = seg.tag;
+    var win = document.createElement('span');
+    win.className = 'sg-win';
+    var n = document.createElement('span');
+    n.className = 'sg-n';
+    var hz = document.createElement('span');
+    hz.className = 'sg-hz';
+    var note = document.createElement('span');
+    note.className = 'sg-note';
+    row.appendChild(tag);
+    row.appendChild(win);
+    row.appendChild(n);
+    row.appendChild(hz);
+    row.appendChild(note);
+    row.title = '点击清空 ID 过滤（回到全部帧）';
+    row.addEventListener('click', function () {
+      filterInput.value = '';
+      filterMode.value = 'all';
+      applyFilter();
+    });
+    recLog.appendChild(row);
+    seg.els = { row: row, win: win, n: n, hz: hz, note: note };
+    return seg.els;
+  }
+
+  function openSegment(tag) {
+    var t = recRel();
+    var cur = recSegments.length ? recSegments[recSegments.length - 1] : null;
+    if (cur) {
+      cur.t1 = t;
+      var ce = segEls(cur);
+      ce.row.classList.remove('live');
+      ce.win.textContent = cur.t0.toFixed(1) + ' → ' + cur.t1.toFixed(1) + ' s';
+      if (cur.n === 0) ce.note.textContent = '该段无帧，检查串口';
+      else ce.note.textContent = '';
+    }
+    var seg = { tag: tag, t0: t, t1: t, n: 0, els: null };
+    recSegments.push(seg);
+    var e = segEls(seg);
+    e.row.classList.add('live');
+    e.note.textContent = '录制中';
+    recRecent.length = 0;
+  }
+
+  function recCapture(frame, now) {
+    var seg = recSegments.length ? recSegments[recSegments.length - 1] : null;
+    if (!seg) return;
+    if (recLines.length >= REC_MAX_LINES) {
+      recDropped++;
+      return;
+    }
+    var t = recRel(now);
+    recLines.push(t.toFixed(3) + ' [CAN] id=0x' + frame.id + ' dlc=' + frame.dlc + ' data=' + frame.data.join(' '));
+    seg.n++;
+    seg.t1 = t;
+    recRecent.push(now);
+  }
+
+  function refreshRec(now) {
+    while (recRecent.length && now - recRecent[0] > 1000) recRecent.shift();
+    recDur.textContent = recDuration().toFixed(1) + ' s';
+    recFramesEl.textContent = String(recLines.length) + (recDropped ? ' (+' + recDropped + '丢弃)' : '');
+    recFpsEl.textContent = recRecent.length + ' /s';
+    var seg = recSegments.length ? recSegments[recSegments.length - 1] : null;
+    if (!seg) {
+      recSegEl.textContent = '—';
+      return;
+    }
+    recSegEl.textContent = seg.tag + ' ' + seg.n + '帧';
+    var e = segEls(seg);
+    e.win.textContent = seg.t0.toFixed(1) + ' → ' + seg.t1.toFixed(1) + ' s';
+    e.n.textContent = String(seg.n);
+    var dur = seg.t1 - seg.t0;
+    e.hz.textContent = dur > 0.5 ? (seg.n / dur).toFixed(1) : '0.0';
+  }
+
+  function recStamp() {
+    var d = new Date();
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) +
+      '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+
+  function exportRec() {
+    if (!recLines.length) return;
+    var first = recSegments.length ? recSegments[0].tag : 'session';
+    var raw = recName.value.trim() || (first + '-' + recStamp());
+    var safe = raw.replace(/[^\w\u4e00-\u9fa5.-]+/g, '_');
+    var lines = ['# cherry-obd BMS 差分录制', '# session: ' + raw];
+    recSegments.forEach(function (s) {
+      lines.push('# SEG ' + s.tag + ' ' + s.t0.toFixed(3) + ' ' + s.t1.toFixed(3) + ' ' + s.n);
+    });
+    if (recDropped) lines.push('# dropped ' + recDropped + ' 帧（超过上限 ' + REC_MAX_LINES + '）');
+    var blob = new Blob([lines.join('\n') + '\n' + recLines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bms_' + safe + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  function clearRec() {
+    recLines = [];
+    recDropped = 0;
+    recRecent.length = 0;
+    recSegments.forEach(function (s) {
+      if (s.els && s.els.row.parentNode) s.els.row.parentNode.removeChild(s.els.row);
+    });
+    recSegments = [];
+    recEndMs = 0;
+    recDur.textContent = '0.0 s';
+    recFramesEl.textContent = '0';
+    recFpsEl.textContent = '0 /s';
+    recSegEl.textContent = '—';
+    btnRecExport.disabled = true;
+    recLog.innerHTML = '';
+    recHint = document.createElement('div');
+    recHint.className = 'empty-hint small';
+    recHint.textContent = '录制已清空。';
+    recLog.appendChild(recHint);
+  }
+
   function scheduleFlush() {
     if (rafPending) return;
     rafPending = true;
@@ -284,6 +461,7 @@
       statFps.textContent = globalRecent.length + ' /s';
       statIds.textContent = String(Object.keys(stats).length);
       refreshDecode(now);
+      refreshRec(now);
     });
   }
 
@@ -295,6 +473,8 @@
     totalFrames++;
     allFrames.push(frame);
     if (allFrames.length > MAX_FRAMES) allFrames.shift();
+
+    if (recOn) recCapture(frame, now);
 
     var st = stats[frame.id];
     if (!st) st = stats[frame.id] = { count: 0, lastData: [], lastTs: 0, recent: [], dirty: false, row: null, els: null };
@@ -382,7 +562,7 @@
           setConn('off', '已断开');
         }
       );
-      setConn('online', '已连接 · 115200');
+      setConn('online', '已连接 · 921600');
     } catch (err) {
       connection = null;
       setConn('off', '未连接');
@@ -392,6 +572,7 @@
   });
 
   buildDecodeRows();
+  $('rec-cap').textContent = String(REC_MAX_LINES);
 
   filterInput.addEventListener('input', applyFilter);
   filterMode.addEventListener('change', applyFilter);
@@ -405,4 +586,54 @@
 
   btnClear.addEventListener('click', clearAll);
   btnExport.addEventListener('click', exportCsv);
+
+  var recTicker = 0;
+  btnRec.addEventListener('click', function () {
+    if (!recOn) {
+      recOn = true;
+      recStartMs = Date.now();
+      recEndMs = 0;
+      recLines = [];
+      recDropped = 0;
+      recSegments.forEach(function (s) {
+        if (s.els && s.els.row.parentNode) s.els.row.parentNode.removeChild(s.els.row);
+      });
+      recSegments = [];
+      removeHint(recHint);
+      openSegment(curRecTag());
+      btnRec.textContent = '停止录制';
+      btnRec.classList.add('active');
+      recPanel.classList.add('recording');
+      recTicker = setInterval(scheduleFlush, 500);
+      return;
+    }
+    var seg = recSegments.length ? recSegments[recSegments.length - 1] : null;
+    if (seg) {
+      seg.t1 = recRel();
+      seg.els.row.classList.remove('live');
+      seg.els.note.textContent = '已停止';
+      seg.els.win.textContent = seg.t0.toFixed(1) + ' → ' + seg.t1.toFixed(1) + ' s';
+    }
+    recOn = false;
+    recEndMs = Date.now();
+    clearInterval(recTicker);
+    btnRec.textContent = '开始录制';
+    btnRec.classList.remove('active');
+    recPanel.classList.remove('recording');
+    btnRecExport.disabled = recLines.length === 0;
+    refreshRec(recEndMs);
+    if (!recLines.length) showNotice('本次录制没有收到任何 [CAN] 帧：确认串口已连接、固件在输出原始帧。');
+  });
+
+  recTag.addEventListener('change', maybeReseg);
+  recName.addEventListener('change', maybeReseg);   // 录制中改会话名 = 切一段（逐项动作命名）
+
+  btnRecExport.addEventListener('click', exportRec);
+  btnRecClear.addEventListener('click', function () {
+    clearRec();
+    if (recOn) {
+      recStartMs = Date.now();
+      openSegment(curRecTag());
+    }
+  });
 })();

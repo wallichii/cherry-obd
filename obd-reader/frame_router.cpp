@@ -41,8 +41,11 @@ static bool sniffIdMatch(uint32_t id) {
 
 // 串口原始帧打印（保持原格式不变，仅做限流，避免拖慢OBD轮询）
 static void printFrameLimited(const twai_message_t& msg) {
+  static const uint32_t kMinIntervalMs = (SERIAL_RAW_MAX_FPS > 0 && SERIAL_RAW_MAX_FPS < 1000)
+                                            ? (1000 / SERIAL_RAW_MAX_FPS)
+                                            : 0;  // >=1000 视为不限流（全量采集）
   uint32_t now = millis();
-  if (now - s_lastPrintMs < (1000 / SERIAL_RAW_MAX_FPS)) {
+  if (kMinIntervalMs && (now - s_lastPrintMs < kMinIntervalMs)) {
     return;
   }
   s_lastPrintMs = now;

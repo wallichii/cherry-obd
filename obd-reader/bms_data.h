@@ -9,7 +9,7 @@ enum BmsField {
   BF_SOC = 0,  // soc%             0x469 b1
   BF_PACKV,    // pack_v(总压)      0x450 b2-3
   BF_BUSV,     // bus_v(母线)       待定
-  BF_SUMV,     // sum_v(单体求和)   待定
+  BF_SUMV,     // sum_v(单体求和)   由 0x541~0x563 单体解码
   BF_CUR,      // cur(充电电流)     0x473 b1，仅充电时段
   BF_PWR,      // pwr(瞬时功率)     0x403 b6-7
   BF_PACKPWR,  // pack_pwr          待定
@@ -17,8 +17,8 @@ enum BmsField {
   BF_SOH,      // soh%              待定
   BF_RANGE,    // range km          0x403 b3低4位+b4
   BF_TRIP,     // trip km           待定
-  BF_CELL,     // 单体电压明细+汇总 待定（mux家族）
-  BF_TEMP,     // 温度明细+汇总     0x469 b4 / 0x450 b0
+  BF_CELL,     // 单体电压明细+汇总 0x541~0x558 + 0x561~0x563（106串）
+  BF_TEMP,     // 温度明细+汇总     0x559~0x55C 逐字节−40（28路）
   BF_V12,      // v12               待定
   BF_STATE,    // state 整车状态    0x403 b0 + 0x469 b6充电标志
   BF_SLEEP,    // sleep             待定
@@ -26,7 +26,7 @@ enum BmsField {
   BF_COUNT
 };
 
-// BMS 指标与电芯/温度明细（0x450/0x403/0x469/0x473 已定稿字段由 bmsDataOnFrame 解码）
+// BMS 指标与电芯/温度明细（总览与单体/温度明细的定稿ID均由 bmsDataOnFrame 缓存解码）
 struct BmsData {
   bool valid;
   uint32_t updatedMs;
@@ -68,14 +68,14 @@ struct BmsData {
 
   // 明细
   uint16_t cells[BMS_MAX_CELLS];  // 单体电压 mV，0 表示无效
-  float temps[BMS_MAX_TEMPS];     // 温度 ℃
+  float temps[BMS_MAX_TEMPS];     // 温度 ℃，按探头下标对齐，0 表示无效
   uint8_t tempCount;              // 有效温度数量
 };
 
 void bmsDataInit();
 // 在loop任务中周期调用；Mock开启时刷新模拟数据，否则按缓存帧刷新解码字段
 void bmsDataTick(uint32_t now);
-// 帧路由喂入CAN帧，缓存定稿ID（0x450/0x403/0x469/0x473）原始数据用于解码
+// 帧路由喂入CAN帧，缓存已定稿ID（总览/单体/温度）原始数据用于解码
 void bmsDataOnFrame(uint32_t id, const uint8_t* data, uint8_t len);
 // 开启/关闭Mock演示数据
 void bmsDataSetMock(bool on);

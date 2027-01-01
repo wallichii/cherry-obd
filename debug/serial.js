@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
 
-  var BAUD_RATE = 115200;
+  var BAUD_RATE = 921600;
 
   function isSupported() {
     return typeof navigator !== 'undefined' && 'serial' in navigator;

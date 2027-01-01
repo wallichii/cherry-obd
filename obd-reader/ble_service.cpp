@@ -431,16 +431,21 @@ static void buildCanStatus(char* out, size_t size) {
            lastAge, (unsigned long)(millis() / 1000));
 }
 
-// 24路温度明细（无有效数据时发送空数组让APP清空）
-static void buildTemps(char* out, size_t size, bool fresh, const BmsData* d) {
-  int n = snprintf(out, size, "{\"t\":\"tp\",\"v\":[");
+// 28路温度明细按探头偏移分片（o=起始探头号，无效路下发 null；无有效数据时发空数组让APP清空）
+static void buildTemps(char* out, size_t size, bool fresh, const BmsData* d, uint8_t offset,
+                       uint8_t count) {
+  int n = snprintf(out, size, "{\"t\":\"tp\",\"o\":%u,\"v\":[", (unsigned)offset);
   if (fresh && d && d->tempCount > 0) {
-    uint8_t count = d->tempCount;
-    if (count > BMS_MAX_TEMPS) {
-      count = BMS_MAX_TEMPS;
+    uint8_t end = (uint8_t)(offset + count);
+    if (end > d->tempCount) {
+      end = d->tempCount;
     }
-    for (uint8_t i = 0; i < count; i++) {
-      n += snprintf(out + n, size - n, "%s%.1f", i == 0 ? "" : ",", d->temps[i]);
+    for (uint8_t i = offset; i < end; i++) {
+      if (d->temps[i] == 0.0f) {
+        n += snprintf(out + n, size - n, "%snull", i == offset ? "" : ",");
+      } else {
+        n += snprintf(out + n, size - n, "%s%.1f", i == offset ? "" : ",", d->temps[i]);
+      }
     }
   }
   snprintf(out + n, size - n, "]}");
@@ -1020,11 +1025,22 @@ void bleServiceLoop() {
   if (s_subBms) {
     const BmsData* d = bmsDataGet();
     bool fresh = bmsFresh(d, now);
-    // 明细同样按字段组判鲜：温度已解码下发，单体mux家族未定稿前只发清空包
+    // 明细同样按字段组判鲜：温度28路、单体106串均按偏移分片下发
     bool tempOk = fresh && bmsFieldFresh(d, BF_TEMP, now);
     bool cellOk = fresh && bmsFieldFresh(d, BF_CELL, now);
-    buildTemps(buf, sizeof(buf), tempOk, d);
-    postNotify(buf, strlen(buf));
+    if (tempOk) {
+      for (uint8_t offset = 0; offset < d->tempCount; offset += BLE_BMS_TEMP_CHUNK) {
+        uint8_t count = (uint8_t)(d->tempCount - offset);
+        if (count > BLE_BMS_TEMP_CHUNK) {
+          count = BLE_BMS_TEMP_CHUNK;
+        }
+        buildTemps(buf, sizeof(buf), true, d, offset, count);
+        postNotify(buf, strlen(buf));
+      }
+    } else {
+      buildTemps(buf, sizeof(buf), false, d, 0, 0);
+      postNotify(buf, strlen(buf));
+    }
     if (cellOk) {
       for (uint16_t offset = 0; offset < BMS_MAX_CELLS; offset += BLE_BMS_CELL_CHUNK) {
         uint16_t count = (uint16_t)(BMS_MAX_CELLS - offset);
