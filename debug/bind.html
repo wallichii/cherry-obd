@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cherry OBD · 设备绑定码</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◈</span>
+      <span class="brand-name">CHERRY<span class="brand-dot">·</span>OBD</span>
+      <span class="brand-sub">本机调试台</span>
+    </div>
+    <nav class="nav">
+      <a class="nav-link" href="index.html">查看台</a>
+      <a class="nav-link" href="bms.html">BMS 嗅探</a>
+      <a class="nav-link active" href="bind.html">绑定码</a>
+      <a class="nav-link" href="log.html">日志</a>
+    </nav>
+    <div class="conn">
+      <span class="conn-status" id="conn-status"><i></i><span id="conn-text">未连接</span></span>
+      <button class="btn btn-primary" id="btn-connect">连接串口</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="notice" id="notice" hidden></div>
+
+    <section class="bind-layout">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">设备唯一绑定码</span>
+          <span class="panel-hint">由 BLE MAC 派生 · 与固件同算法</span>
+        </div>
+        <div class="bind-body">
+          <div class="bind-code" id="bind-code">------</div>
+          <div class="bind-code-hint" id="bind-hint">点击右上角「连接串口」读取适配器信息并生成绑定码</div>
+
+          <div class="bind-meta">
+            <div class="bind-meta-item">
+              <span class="chip-k">设备名称</span>
+              <span class="bind-meta-v" id="meta-name">--</span>
+            </div>
+            <div class="bind-meta-item">
+              <span class="chip-k">BLE MAC</span>
+              <span class="bind-meta-v" id="meta-mac">--</span>
+            </div>
+            <div class="bind-meta-item">
+              <span class="chip-k">固件版本</span>
+              <span class="bind-meta-v" id="meta-fw">--</span>
+            </div>
+          </div>
+
+          <div class="bind-actions">
+            <button class="btn" id="btn-reload" disabled>重新读取</button>
+            <button class="btn" id="btn-copy" disabled>复制绑定码</button>
+            <button class="btn btn-primary" id="btn-print" disabled>打印标签</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">串口日志</span>
+          <span class="panel-hint">连接后自动发送 id 查询</span>
+        </div>
+        <div class="bind-log" id="bind-log">
+          <div class="empty-hint small" id="bind-log-hint">暂无日志</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 仅打印时显示的标签 -->
+  <section class="label-sheet" id="label-sheet">
+    <div class="label-card">
+      <div class="label-brand">CHERRY<span>·</span>OBD</div>
+      <div class="label-title">蓝牙绑定码</div>
+      <div class="label-code" id="label-code">------</div>
+      <div class="label-meta">
+        <div>设备 <b id="label-name">--</b></div>
+        <div>MAC <b id="label-mac">--</b></div>
+      </div>
+      <div class="label-tip">首次连接小程序时输入此 6 位码完成绑定</div>
+    </div>
+  </section>
+
+  <script src="serial.js"></script>
+  <script src="bind.js"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cherry OBD · 查看台</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◈</span>
+      <span class="brand-name">CHERRY<span class="brand-dot">·</span>OBD</span>
+      <span class="brand-sub">本机调试台</span>
+    </div>
+    <nav class="nav">
+      <a class="nav-link active" href="index.html">查看台</a>
+      <a class="nav-link" href="bms.html">BMS 嗅探</a>
+      <a class="nav-link" href="bind.html">绑定码</a>
+      <a class="nav-link" href="log.html">日志</a>
+    </nav>
+    <div class="conn">
+      <span class="conn-status" id="conn-status"><i></i><span id="conn-text">未连接</span></span>
+      <button class="btn btn-primary" id="btn-connect">连接串口</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="notice" id="notice" hidden></div>
+
+    <section class="chip-row" aria-label="运行统计">
+      <div class="chip">
+        <span class="chip-k">串口速率</span>
+        <span class="chip-v">115200 baud</span>
+      </div>
+      <div class="chip">
+        <span class="chip-k">CAN 原始帧</span>
+        <span class="chip-v" id="stat-can">0</span>
+      </div>
+      <div class="chip">
+        <span class="chip-k">OBD 无响应</span>
+        <span class="chip-v" id="stat-miss">0</span>
+      </div>
+      <div class="chip">
+        <span class="chip-k">已运行</span>
+        <span class="chip-v" id="stat-uptime">--:--</span>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="OBD 实时数据">
+      <article class="metric stale" data-metric="rpm">
+        <div class="m-label">发动机转速</div>
+        <div class="m-reading"><span class="m-value">--</span><span class="m-unit">rpm</span></div>
+      </article>
+      <article class="metric stale" data-metric="speed">
+        <div class="m-label">车速</div>
+        <div class="m-reading"><span class="m-value">--</span><span class="m-unit">km/h</span></div>
+      </article>
+      <article class="metric stale" data-metric="coolant">
+        <div class="m-label">冷却液温度</div>
+        <div class="m-reading"><span class="m-value">--</span><span class="m-unit">℃</span></div>
+      </article>
+      <article class="metric stale" data-metric="voltage">
+        <div class="m-label">控制模块电压</div>
+        <div class="m-reading"><span class="m-value">--</span><span class="m-unit">V</span></div>
+      </article>
+      <article class="metric stale" data-metric="fuel">
+        <div class="m-label">燃油液位</div>
+        <div class="m-reading"><span class="m-value">--</span><span class="m-unit">%</span></div>
+      </article>
+    </section>
+
+    <section class="console" aria-label="实时日志">
+      <div class="console-head">
+        <div class="tabs" id="log-tabs">
+          <button class="tab active" data-filter="all">全部</button>
+          <button class="tab" data-filter="obd">OBD 数据</button>
+          <button class="tab" data-filter="can">CAN 原始帧</button>
+          <button class="tab" data-filter="sys">系统</button>
+        </div>
+        <div class="console-actions">
+          <label class="check"><input type="checkbox" id="chk-scroll" checked>自动滚动</label>
+          <button class="btn btn-ghost" id="btn-pause">暂停</button>
+          <button class="btn btn-ghost" id="btn-clear">清屏</button>
+        </div>
+      </div>
+      <div class="console-body" id="log-body">
+        <div class="empty-hint" id="empty-hint">
+          点击右上角「连接串口」，选择 ESP32 的 USB 串口（CH340 / CP210x，115200 baud）。<br>
+          固件会周期上报 OBD 标准 PID，并持续打印被动收到的 CAN 原始帧。<br>
+          连接前请先关闭 Arduino IDE 的串口监视器，避免串口占用。
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="serial.js"></script>
+  <script src="index.js"></script>
+</body>
+</html>

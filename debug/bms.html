@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cherry OBD · BMS 嗅探</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◈</span>
+      <span class="brand-name">CHERRY<span class="brand-dot">·</span>OBD</span>
+      <span class="brand-sub">本机调试台</span>
+    </div>
+    <nav class="nav">
+      <a class="nav-link" href="index.html">查看台</a>
+      <a class="nav-link active" href="bms.html">BMS 嗅探</a>
+      <a class="nav-link" href="bind.html">绑定码</a>
+      <a class="nav-link" href="log.html">日志</a>
+    </nav>
+    <div class="conn">
+      <span class="conn-status" id="conn-status"><i></i><span id="conn-text">未连接</span></span>
+      <button class="btn btn-primary" id="btn-connect">连接串口</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="notice" id="notice" hidden></div>
+
+    <section class="chip-row" aria-label="帧统计">
+      <div class="chip">
+        <span class="chip-k">收到总帧数</span>
+        <span class="chip-v" id="stat-total">0</span>
+      </div>
+      <div class="chip">
+        <span class="chip-k">匹配过滤帧</span>
+        <span class="chip-v" id="stat-shown">0</span>
+      </div>
+      <div class="chip">
+        <span class="chip-k">实时帧率</span>
+        <span class="chip-v" id="stat-fps">0 /s</span>
+      </div>
+      <div class="chip">
+        <span class="chip-k">唯一 ID 数</span>
+        <span class="chip-v" id="stat-ids">0</span>
+      </div>
+    </section>
+
+    <section class="toolbar" aria-label="过滤与操作">
+      <span class="toolbar-label">ID 过滤</span>
+      <input class="input" id="filter-input" type="text"
+             placeholder="如 0x3A4, 3B2（逗号分隔）" autocomplete="off" spellcheck="false">
+      <select class="select" id="filter-mode">
+        <option value="all">全部显示</option>
+        <option value="only">只看匹配 ID</option>
+        <option value="exclude">排除匹配 ID</option>
+      </select>
+      <span class="toolbar-sep"></span>
+      <label class="check"><input type="checkbox" id="chk-scroll" checked>自动滚动</label>
+      <button class="btn btn-ghost" id="btn-pause">暂停</button>
+      <button class="btn btn-ghost" id="btn-clear">清空</button>
+      <button class="btn" id="btn-export" title="按当前过滤条件导出为 CSV">导出 CSV</button>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <span class="panel-title">BMS 解码 · 定稿字段</span>
+        <span class="panel-hint">表驱动解析 [CAN] 原始帧 · 与固件 bms_data 一致（依据 docs/captures/）</span>
+      </div>
+      <div class="decode-body" id="decode-body"></div>
+    </section>
+
+    <section class="bms-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">原始 CAN 帧</span>
+          <span class="panel-hint">来自固件 [CAN] 输出 · 实时监听</span>
+        </div>
+        <div class="frames-body" id="frames-body">
+          <div class="empty-hint" id="frames-hint">
+            连接串口后，这里会实时显示总线上被动收到的原始 CAN 帧。<br>
+            用上方 ID 过滤可只盯某个 ID，右侧 ID 统计点击可直接筛选。
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">ID 统计</span>
+          <span class="panel-hint">点击某行只看该 ID</span>
+        </div>
+        <div class="idstats-body" id="idstats-body">
+          <div class="empty-hint small" id="idstats-hint">暂无数据</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="serial.js"></script>
+  <script src="bms.js"></script>
+</body>
+</html>

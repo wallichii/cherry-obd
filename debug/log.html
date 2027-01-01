@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cherry OBD · 运行日志</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◈</span>
+      <span class="brand-name">CHERRY<span class="brand-dot">·</span>OBD</span>
+      <span class="brand-sub">本机调试台</span>
+    </div>
+    <nav class="nav">
+      <a class="nav-link" href="index.html">查看台</a>
+      <a class="nav-link" href="bms.html">BMS 嗅探</a>
+      <a class="nav-link" href="bind.html">绑定码</a>
+      <a class="nav-link active" href="log.html">日志</a>
+    </nav>
+    <div class="conn">
+      <span class="conn-status" id="conn-status"><i></i><span id="conn-text">未连接</span></span>
+      <button class="btn btn-primary" id="btn-connect">连接串口</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="notice" id="notice" hidden></div>
+
+    <section class="chip-row" aria-label="日志统计">
+      <div class="chip">
+        <span class="chip-k">已捕获行数</span>
+        <span class="chip-v" id="stat-lines">0</span>
+      </div>
+      <div class="chip">
+        <span class="chip-k">跨开机次数</span>
+        <span class="chip-v" id="stat-boots">0</span>
+      </div>
+      <div class="chip">
+        <span class="chip-k">最早 +</span>
+        <span class="chip-v" id="stat-first">--</span>
+      </div>
+      <div class="chip">
+        <span class="chip-k">最晚 +</span>
+        <span class="chip-v" id="stat-last">--</span>
+      </div>
+    </section>
+
+    <section class="chip-row" aria-label="操作与过滤">
+      <div class="console-actions">
+        <button class="btn btn-primary" id="btn-pull-all">拉取全部日志</button>
+        <button class="btn btn-ghost" id="btn-pull-100">最近 100 行</button>
+        <button class="btn btn-ghost" id="btn-pull-1000">最近 1000 行</button>
+        <button class="btn btn-ghost" id="btn-download">下载 .txt</button>
+        <button class="btn btn-ghost" id="btn-clear-dev">清空设备日志</button>
+      </div>
+      <div class="tabs" id="tag-tabs" style="margin-left:auto">
+        <button class="tab active" data-tag="">全部</button>
+        <button class="tab" data-tag="BLE">BLE</button>
+        <button class="tab" data-tag="CAN">CAN</button>
+        <button class="tab" data-tag="SYS">SYS</button>
+        <button class="tab" data-tag="MOCK">MOCK</button>
+      </div>
+    </section>
+
+    <section class="console" aria-label="日志内容">
+      <div class="console-head">
+        <div class="tabs">
+          <span class="tab active" id="capture-state">等待拉取</span>
+        </div>
+        <div class="console-actions">
+          <label class="check"><input type="checkbox" id="chk-scroll" checked>自动滚动</label>
+          <button class="btn btn-ghost" id="btn-clear-view">清屏</button>
+        </div>
+      </div>
+      <div class="console-body" id="log-body">
+        <div class="empty-hint" id="empty-hint">
+          点击右上角「连接串口」选择 ESP32 串口，然后「拉取全部日志」。<br>
+          设备把事件级日志固化在 Flash（4×32KB 循环覆盖），行格式：<code>b&lt;boot&gt; +&lt;秒&gt; [TAG] 消息</code>。<br>
+          勾选「自动滚动」实时查看，「下载 .txt」保存后可离线分析；连接前请关闭 Arduino 串口监视器。
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="serial.js"></script>
+  <script src="log.js"></script>
+</body>
+</html>
