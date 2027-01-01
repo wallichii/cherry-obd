@@ -14,7 +14,12 @@ Page({
     showBars: false,
     // 电池概况
     socText: '--',
-    socRingStyle: '',
+    socHasWater: false,
+    socWaterStyle: '',
+    socWaveStyle: '',
+    onWater: false,
+    socLevelClass: '',
+    charging: false,
     packVoltText: '--',
     packCurText: '--',
     bmsStatusText: 'BMS 数据未就绪（待协议解析）',

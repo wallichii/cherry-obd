@@ -23,7 +23,8 @@
     </view>
     <view class="hero-pills">
       <view class="{{readyPillClass}}">
-        <view class="{{readyDotClass}}"></view>
+        <view wx:if="{{charging}}" class="bolt-ico pill-bolt"></view>
+        <view wx:else class="{{readyDotClass}}"></view>
         <text>{{readyText}}</text>
       </view>
       <view class="pill">
@@ -34,15 +35,25 @@
 
   <!-- 电池概况 -->
   <view class="card pack-card">
-    <view class="soc-ring">
-      <view class="soc-ring-box" style="{{socRingStyle}}">
-        <view class="soc-ring-hole"></view>
+    <view class="soc-ring {{charging ? 'charging' : ''}} {{onWater ? 'on-water' : ''}} {{socLevelClass}}">
+      <view class="soc-ring-box">
+        <view wx:if="{{socHasWater}}" class="soc-water-body" style="{{socWaterStyle}}"></view>
+        <view wx:if="{{charging && socHasWater}}" class="soc-wave-wrap" style="{{socWaveStyle}}">
+          <view class="soc-wave soc-wave-a"></view>
+          <view class="soc-wave soc-wave-b"></view>
+        </view>
+        <view class="soc-ring-gloss"></view>
       </view>
       <view class="soc-center">
-        <text class="soc-num">{{socText}}</text>
-        <text wx:if="{{socText !== '--'}}" class="soc-pct">%</text>
+        <view class="soc-readout">
+          <text class="soc-num">{{socText}}</text>
+          <text wx:if="{{socText !== '--'}}" class="soc-pct">%</text>
+        </view>
       </view>
-      <view class="soc-label">电池电量 SOC</view>
+      <view class="soc-label {{charging ? 'charging' : ''}}">
+        <view wx:if="{{charging}}" class="bolt-ico label-bolt"></view>
+        <text>{{charging ? '充电中 · SOC' : '电池电量 SOC'}}</text>
+      </view>
     </view>
     <view class="pack-stats">
       <view class="stat-row">

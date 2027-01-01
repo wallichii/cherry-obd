@@ -14,6 +14,9 @@ Page({
     readyText: '--',
     readyPillClass: 'pill',
     readyDotClass: 'dot',
+    charging: false,
+    onWater: false,
+    socLevelClass: '',
     // OBD2 字段
     speedText: '--',
     rpmText: '--',
@@ -21,7 +24,9 @@ Page({
     voltText: '--',
     // BMS 字段
     socText: '--',
-    socRingStyle: '',
+    socHasWater: false,
+    socWaterStyle: '',
+    socWaveStyle: '',
     packVoltText: '--',
     packCurText: '--',
     packPowerText: '--',

@@ -4,6 +4,19 @@
 const CELL_TOTAL = 106
 const TEMP_TOTAL = 28
 
+// 整车状态中文文案（固件 bms_data.cpp updateState 产出的 state）
+// CHARGING 来自 0x469 b6==0x40，未命中的原样透出（如 0x2C 这类未定稿值）
+const STATE_LABELS = {
+  CHARGING: '充电中',
+  PARK: '停放',
+  READY: '就绪',
+  DRIVE: '行驶'
+}
+
+function stateLabel(state) {
+  return STATE_LABELS[state] || (typeof state === 'string' && state ? state : '--')
+}
+
 // 历史记录 flags 数据组标志位（固件 writeRecord 同步定义）
 const FL = {
   BMS: 1,
@@ -156,18 +169,21 @@ function formatSnapshot(snap) {
   const temps = (snap && snap.temps) || []
 
   const bmsOnline = Object.keys(bms).length > 0
-  const stateText = typeof bms.state === 'string' && bms.state ? bms.state : '--'
-  const ready = stateText === 'READY'
+  const stateRaw = typeof bms.state === 'string' && bms.state ? bms.state : ''
+  const stateText = stateLabel(stateRaw)
+  const charging = stateRaw === 'CHARGING'
+  const ready = stateRaw === 'READY'
   const hasSoc = num(bms.soc)
   const soc = hasSoc ? Math.max(0, Math.min(100, bms.soc)) : 0
-  const deg = (soc * 3.6).toFixed(1)
-  const ringStyle = hasSoc
-    ? 'background: conic-gradient(var(--green) 0deg, var(--green) ' +
-      deg +
-      'deg, #e8efeb ' +
-      deg +
-      'deg);'
-    : ''
+  // 满电 100% 不显示小数（100.00 → 100），其余保留两位小数
+  const socFull = hasSoc && soc >= 99.995
+  const socText = hasSoc ? (socFull ? '100' : soc.toFixed(2)) : '--'
+  // 水涨船高：水位高度即 SOC%，充电时液面叠加波浪；水位淹没读数区后文字改白色
+  const socWaterStyle = hasSoc ? 'height:' + (socFull ? 100 : soc) + '%;' : 'height:0%;'
+  const socWaveStyle = hasSoc ? 'bottom:' + (socFull ? 100 : soc) + '%;' : 'bottom:0%;'
+  const onWater = hasSoc && soc >= 65
+  // 电量分档配色：<20% 红 / 20%~50% 琥珀 / >=50% 绿（水位、光晕、充电标签跟随档位）
+  const socLevelClass = !hasSoc ? '' : soc < 20 ? 'soc-low' : soc < 50 ? 'soc-mid' : ''
   const cellText = num(bms.cells) && num(bms.cells_total)
     ? Math.round(bms.cells) + '/' + Math.round(bms.cells_total)
     : '--'
@@ -182,11 +198,16 @@ function formatSnapshot(snap) {
     // 整车状态
     readyText: stateText,
     stateText: stateText,
-    readyPillClass: ready ? 'pill pill-green' : 'pill',
+    charging: charging,
+    onWater: onWater,
+    socLevelClass: socLevelClass,
+    socHasWater: hasSoc && soc > 0,
+    readyPillClass: charging ? 'pill pill-charging' : ready ? 'pill pill-green' : 'pill',
     readyDotClass: ready ? 'dot dot-green' : 'dot',
     // BMS 汇总
-    socText: fixed(bms.soc, 1),
-    socRingStyle: ringStyle,
+    socText: socText,
+    socWaterStyle: socWaterStyle,
+    socWaveStyle: socWaveStyle,
     packVoltText: fixed(bms.pack_v, 2),
     packCurText: fixed(bms.cur, 2),
     packPowerText: fixed(bms.pwr, 2),
@@ -241,6 +262,7 @@ module.exports = {
   num: num,
   fixed: fixed,
   pad2: pad2,
+  stateLabel: stateLabel,
   signalLevel: signalLevel,
   describeLink: describeLink,
   relTime: relTime,

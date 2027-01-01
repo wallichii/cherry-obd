@@ -175,60 +175,244 @@ text {
   padding: 26rpx 32rpx;
 }
 
+/* SOC 水位环：圆形水箱，水位高度 = SOC%（水涨船高），充电时液面叠加波浪 */
 .soc-ring {
   position: relative;
-  width: 168rpx;
+  width: 192rpx;
   flex: none;
   text-align: center;
+  /* 电量档位配色：默认 >=50% 绿；.soc-mid 20%~50% 琥珀；.soc-low <20% 红 */
+  --soc-color: var(--green);
+  --soc-deep: var(--green-deep);
+  --soc-glow: rgba(13, 164, 92, 0.22);
+}
+
+.soc-ring.soc-mid {
+  --soc-color: #c47b12;
+  --soc-deep: #96590a;
+  --soc-glow: rgba(196, 123, 18, 0.22);
+}
+
+.soc-ring.soc-low {
+  --soc-color: var(--red);
+  --soc-deep: #b32b22;
+  --soc-glow: rgba(221, 83, 72, 0.22);
 }
 
 .soc-ring-box {
   position: relative;
-  width: 144rpx;
-  height: 144rpx;
+  width: 168rpx;
+  height: 168rpx;
   margin: 0 auto;
   border-radius: 50%;
   background: #e8efeb;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 3rpx rgba(17, 34, 28, 0.06);
 }
 
-.soc-ring-hole {
+/* 水体：高度由 SOC% 驱动，随电量变化平滑涨落，颜色跟随电量档位 */
+.soc-water-body {
   position: absolute;
-  left: 12rpx;
-  top: 12rpx;
-  width: 120rpx;
-  height: 120rpx;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  background: var(--soc-color);
+  transition: height 0.6s ease-out;
+}
+
+/* 波浪：以水位线为中线，宽浪 + 细浪两层同向不同速平移叠加（干涉出自然水面） */
+.soc-wave-wrap {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 0;
+  transition: bottom 0.6s ease-out;
+}
+
+.soc-wave {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  background-repeat: repeat-x;
+  background-size: 50% 100%;
+  will-change: transform;
+}
+
+/* 宽浪：慢速大起伏（一层波形铺满 168rpx 波长） */
+.soc-wave-a {
+  bottom: -22rpx;
+  height: 44rpx;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2024'%20preserveAspectRatio='none'%3E%3Cpath%20fill='%230da45c'%20d='M0%2012%20Q30%200%2060%2012%20Q90%2024%20120%2012%20L120%2024%20L0%2024%20Z'/%3E%3C/svg%3E");
+  animation: waveMove 6.4s linear infinite;
+}
+
+/* 细浪：快速小起伏（一层波形两个周期，波长 84rpx） */
+.soc-wave-b {
+  bottom: -16rpx;
+  height: 32rpx;
+  opacity: 0.92;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2024'%20preserveAspectRatio='none'%3E%3Cpath%20fill='%230da45c'%20d='M0%2012%20Q15%200%2030%2012%20Q45%2024%2060%2012%20Q75%200%2090%2012%20Q105%2024%20120%2012%20L120%2024%20L0%2024%20Z'/%3E%3C/svg%3E");
+  animation: waveMove 3.4s linear infinite;
+}
+
+/* 档位换色：波形图跟随水体颜色 */
+.soc-ring.soc-mid .soc-wave-a {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2024'%20preserveAspectRatio='none'%3E%3Cpath%20fill='%23c47b12'%20d='M0%2012%20Q30%200%2060%2012%20Q90%2024%20120%2012%20L120%2024%20L0%2024%20Z'/%3E%3C/svg%3E");
+}
+
+.soc-ring.soc-mid .soc-wave-b {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2024'%20preserveAspectRatio='none'%3E%3Cpath%20fill='%23c47b12'%20d='M0%2012%20Q15%200%2030%2012%20Q45%2024%2060%2012%20Q75%200%2090%2012%20Q105%2024%20120%2012%20L120%2024%20L0%2024%20Z'/%3E%3C/svg%3E");
+}
+
+.soc-ring.soc-low .soc-wave-a {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2024'%20preserveAspectRatio='none'%3E%3Cpath%20fill='%23dd5348'%20d='M0%2012%20Q30%200%2060%2012%20Q90%2024%20120%2012%20L120%2024%20L0%2024%20Z'/%3E%3C/svg%3E");
+}
+
+.soc-ring.soc-low .soc-wave-b {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2024'%20preserveAspectRatio='none'%3E%3Cpath%20fill='%23dd5348'%20d='M0%2012%20Q15%200%2030%2012%20Q45%2024%2060%2012%20Q75%200%2090%2012%20Q105%2024%20120%2012%20L120%2024%20L0%2024%20Z'/%3E%3C/svg%3E");
+}
+
+/* 玻璃高光 */
+.soc-ring-gloss {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  background: var(--card);
+  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 58%);
 }
 
 .soc-center {
   position: absolute;
-  top: 0;
-  left: 12rpx;
+  top: 12rpx;
+  left: 24rpx;
   width: 144rpx;
   height: 144rpx;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2rpx;
   font-family: var(--mono);
 }
 
+.soc-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2rpx;
+}
+
 .soc-num {
-  font-size: 42rpx;
+  font-size: 38rpx;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  /* 水位跨过读数时（如 50%）白色柔光描边隔开绿水，避免笔画底部发虚 */
+  text-shadow: 0 0 6rpx rgba(255, 255, 255, 0.9), 0 0 2rpx rgba(255, 255, 255, 0.9);
 }
 
 .soc-pct {
-  font-size: 20rpx;
-  color: var(--faint);
-  margin-top: 12rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--sub);
+  margin-left: 2rpx;
+}
+
+/* 水位淹没读数区：读数改白色，保证对比度 */
+.soc-ring.on-water .soc-num {
+  color: #ffffff;
+  text-shadow: 0 2rpx 10rpx rgba(4, 70, 40, 0.35);
+}
+
+.soc-ring.on-water .soc-pct {
+  color: #ffffff;
+  opacity: 0.95;
 }
 
 .soc-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
   font-size: 20rpx;
   color: var(--faint);
-  margin-top: 4rpx;
+  margin-top: 6rpx;
+}
+
+.soc-label.charging {
+  color: var(--soc-deep);
+  font-weight: 500;
+  animation: labelPulse 1.9s ease-in-out infinite;
+}
+
+.label-bolt {
+  width: 14rpx;
+  height: 17rpx;
+}
+
+/* ===== 充电中动效（state=CHARGING，判据 0x469 b6==0x40）=====
+   仿手机充电动画：水位随 SOC 上涨，充电时液面波浪滚动 + 闪电脉动 + 外圈呼吸光晕 */
+.bolt-ico {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill='%230da45c'%20d='M13.2%202%204.5%2013.6h5.2L8.6%2022%2019.5%209.9h-5.4z'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  flex: none;
+}
+
+/* 充电标签闪电跟随电量档位变色 */
+.soc-ring.soc-mid .bolt-ico {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill='%23c47b12'%20d='M13.2%202%204.5%2013.6h5.2L8.6%2022%2019.5%209.9h-5.4z'/%3E%3C/svg%3E");
+}
+
+.soc-ring.soc-low .bolt-ico {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill='%23dd5348'%20d='M13.2%202%204.5%2013.6h5.2L8.6%2022%2019.5%209.9h-5.4z'/%3E%3C/svg%3E");
+}
+
+.soc-ring.charging .soc-ring-box {
+  animation: chargeHalo 1.9s ease-in-out infinite;
+}
+
+@keyframes waveMove {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes chargeHalo {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 3rpx rgba(17, 34, 28, 0.06), 0 0 0 0 var(--soc-glow);
+  }
+  50% {
+    box-shadow: inset 0 0 0 3rpx rgba(17, 34, 28, 0.06), 0 0 0 14rpx transparent;
+  }
+}
+
+@keyframes boltPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes labelPulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 .pack-stats {
