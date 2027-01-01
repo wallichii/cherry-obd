@@ -65,7 +65,9 @@ void deviceIdentityPollSerial() {
         bool isLogClear = (s_cmdLen == 9 && strncmp(s_cmdLine, "log clear", 9) == 0);
         bool isLogN = (s_cmdLen > 4 && strncmp(s_cmdLine, "log ", 4) == 0);
         bool isCan = (s_cmdLen == 3 && strncmp(s_cmdLine, "can", 3) == 0);
+        bool isDiag = (s_cmdLen == 4 && strncmp(s_cmdLine, "diag", 4) == 0);
         bool isUds = (s_cmdLen > 4 && strncmp(s_cmdLine, "uds ", 4) == 0);
+        bool isRaw = (s_cmdLen >= 3 && strncmp(s_cmdLine, "raw", 3) == 0);
         if (isId) {
           deviceIdentityPrintLine();
         } else if (isUnpair) {
@@ -97,6 +99,20 @@ void deviceIdentityPollSerial() {
           frameRouterGetCanStats(&cs);
           Serial.printf("[CAND] %s rx=%lu fps=%lu ids=%u\n", diag, (unsigned long)cs.totalFrames,
                         (unsigned long)cs.fps, (unsigned)cs.uniqueIds);
+        } else if (isDiag) {
+          // 被动嗅探诊断段：开/关 0x700~0x7FF 的免限流串口打印
+          static bool diagOn = false;
+          diagOn = !diagOn;
+          frameRouterSetDiagDump(diagOn);
+        } else if (isRaw) {
+          // 运行时调整串口原始帧打印限流：raw=查询，raw <fps>=设置（0=关闭，>=1000=不限流）
+          const char* a = s_cmdLine + 3;
+          while (*a == ' ') a++;
+          if (*a == '\0') {
+            Serial.printf("[RAW] 当前串口原始帧限流 = %u fps\n", (unsigned)frameRouterGetRawFps());
+          } else {
+            frameRouterSetRawFps((uint16_t)strtol(a, nullptr, 10));
+          }
         } else if (isUds) {
           // 定向 UDS 诊断：按物理地址读指定 ECU 的 DID（车身状态探查），等待期间自行收帧
           udsSerialCommand(s_cmdLine + 4);

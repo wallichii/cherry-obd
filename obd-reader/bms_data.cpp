@@ -25,8 +25,10 @@ struct IdCache {
 
 static IdCache s_c450;  // b2-3=总压(1V)
 static IdCache s_c403;  // b0=整车状态 b3低4位+b4=续航(0.1km) b6-7=瞬时功率(W)
-static IdCache s_c469;  // b1=SOC% b6=充电标志(0x40=充电)
+static IdCache s_c469;  // b1=表显电量档位(10%一档) b6=充电标志(0x40=充电)
+static IdCache s_c314;  // b4-5 BE=真实SOC，×0.01=%（两位小数，跨5段采集与续航比值恒定3.086）
 static IdCache s_c473;  // b1=充电电流×0.1，仅充电时段发送
+static IdCache s_c46A;  // b2=标称总电量(kWh) b3=SOH(%)，静置/行驶/充电三工况恒定
 static IdCache s_cellFrames[BMS_CELL_FRAME_COUNT];
 static IdCache s_tempFrames[BMS_TEMP_FRAME_COUNT];
 
@@ -57,7 +59,9 @@ static void clearIdCache() {
   memset(&s_c450, 0, sizeof(s_c450));
   memset(&s_c403, 0, sizeof(s_c403));
   memset(&s_c469, 0, sizeof(s_c469));
+  memset(&s_c314, 0, sizeof(s_c314));
   memset(&s_c473, 0, sizeof(s_c473));
+  memset(&s_c46A, 0, sizeof(s_c46A));
   memset(s_cellFrames, 0, sizeof(s_cellFrames));
   memset(s_tempFrames, 0, sizeof(s_tempFrames));
 }
@@ -93,7 +97,9 @@ void bmsDataOnFrame(uint32_t id, const uint8_t* data, uint8_t len) {
       case 0x450: c = &s_c450; break;
       case 0x403: c = &s_c403; break;
       case 0x469: c = &s_c469; break;
+      case 0x314: c = &s_c314; break;
       case 0x473: c = &s_c473; break;
+      case 0x46A: c = &s_c46A; break;
       default: return;  // 其余ID（mux轮播/待定帧）不解码
     }
   }
@@ -248,6 +254,9 @@ static void updateDecodedBms(uint32_t now) {
   if (srcFresh(s_c450, now) && s_c450.dlc >= 4) {
     s_data.packV = (float)((s_c450.data[2] << 8) | s_c450.data[3]);
     s_data.fieldMs[BF_PACKV] = s_c450.ms;
+    // 12V：实测平台 135=充电中13.5V / 142=上电DCDC 14.2V / 125~129=充电初期12.5V
+    s_data.v12 = (float)s_c450.data[0] / 10.0f;
+    s_data.fieldMs[BF_V12] = s_c450.ms;
   }
   if (srcFresh(s_c403, now) && s_c403.dlc >= 8) {
     const uint8_t* d = s_c403.data;
@@ -258,14 +267,26 @@ static void updateDecodedBms(uint32_t now) {
     s_data.fieldMs[BF_RANGE] = s_c403.ms;
     s_data.fieldMs[BF_PWR] = s_c403.ms;
   }
-  if (srcFresh(s_c469, now) && s_c469.dlc >= 7) {
-    s_data.soc = (float)s_c469.data[1];
-    s_data.fieldMs[BF_SOC] = s_c469.ms;
+  // 真实 SOC：0x314 b4-5 BE ×0.01（仪表 10 格档位取 0x469 b1，二者不同口径）
+  if (srcFresh(s_c314, now) && s_c314.dlc >= 6) {
+    s_data.soc = (float)((s_c314.data[4] << 8) | s_c314.data[5]) / 100.0f;
+    s_data.fieldMs[BF_SOC] = s_c314.ms;
   }
   if (srcFresh(s_c473, now) && s_c473.dlc >= 2) {
     // 充电电流为正值；非充电时段 0x473 停发，该组自动过期
     s_data.cur = (float)s_c473.data[1] / 10.0f;
     s_data.fieldMs[BF_CUR] = s_c473.ms;
+  }
+  // 电池标称量：0x46A b2=总电量(kWh) b3=SOH(%)，三工况恒定
+  if (srcFresh(s_c46A, now) && s_c46A.dlc >= 4) {
+    s_data.totalKwh = (float)s_c46A.data[2];
+    s_data.soh = (float)s_c46A.data[3];
+    s_data.fieldMs[BF_ENERGY] = s_c46A.ms;
+    s_data.fieldMs[BF_SOH] = s_c46A.ms;
+    // 剩余电量无明文窗口，按 总电量×真实SOC 推导，与 totalKwh 同属 BF_ENERGY 组
+    if (srcFresh(s_c314, now) && s_c314.dlc >= 6) {
+      s_data.remainKwh = s_data.totalKwh * s_data.soc / 100.0f;
+    }
   }
   updateCells(now);
   updateTemps(now);

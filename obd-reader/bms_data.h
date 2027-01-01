@@ -6,20 +6,20 @@
 // BMS 推送/采样按组标记的新鲜度（实测差分定稿字段见 docs/captures/）
 // 真实解码只置已定稿的组，未定稿的组由 Mock 标记为新鲜供联调
 enum BmsField {
-  BF_SOC = 0,  // soc%             0x469 b1
+  BF_SOC = 0,  // soc%             0x314 b4-5 BE ×0.01（两位小数真值；0x469 b1 是10%一档表显）
   BF_PACKV,    // pack_v(总压)      0x450 b2-3
   BF_BUSV,     // bus_v(母线)       待定
   BF_SUMV,     // sum_v(单体求和)   由 0x541~0x563 单体解码
   BF_CUR,      // cur(充电电流)     0x473 b1，仅充电时段
   BF_PWR,      // pwr(瞬时功率)     0x403 b6-7
   BF_PACKPWR,  // pack_pwr          待定
-  BF_ENERGY,   // remain/total kWh  待定
-  BF_SOH,      // soh%              待定
+  BF_ENERGY,   // remain/total kWh  0x46A b2（剩余按 总电量×SOC 推导）
+  BF_SOH,      // soh%              0x46A b3（车端标定量，全工况恒 100）
   BF_RANGE,    // range km          0x403 b3低4位+b4
   BF_TRIP,     // trip km           待定
   BF_CELL,     // 单体电压明细+汇总 0x541~0x558 + 0x561~0x563（106串）
   BF_TEMP,     // 温度明细+汇总     0x559~0x55C 逐字节−40（28路）
-  BF_V12,      // v12               待定
+  BF_V12,      // v12 = 12V 电压    0x450 b0 ×0.1（充电13.5/上电14.2/未上电12.5V 三平台）
   BF_STATE,    // state 整车状态    0x403 b0 + 0x469 b6充电标志
   BF_SLEEP,    // sleep             待定
   BF_CONS,     // cons 百公里电耗   待定

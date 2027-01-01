@@ -5,7 +5,7 @@
 #include "ble_service.h"
 #include "log_store.h"
 
-#define UDS_MAX_LEN 64        // 响应拼接上限（DID 状态类数据足够）
+#define UDS_MAX_LEN 256       // 响应拼接上限（0x7E3 的状态记录类 DID 是多帧，64 会被截断）
 #define UDS_SCAN_MAX 64       // 单次 scan 最多试多少个 DID，避免久占主循环
 #define UDS_SCAN_TIMEOUT 250  // 单个 DID 等待响应（ms）
 #define UDS_SCAN_GIVEUP 6     // 连续无响应多少个即判定该 req_id 不对

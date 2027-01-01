@@ -15,6 +15,12 @@ void frameRouterPump(uint32_t waitMs);
 // on: 开关；ids/count: 仅转发这些CAN ID（count=0表示不过滤）；maxRate: 每秒最多转发帧数
 void frameRouterSetSniff(bool on, const uint32_t* ids, uint8_t count, uint16_t maxRate);
 
+// 诊断段串口抓取开关：开=只打印 0x700~0x7FF 且绕过限流，关=恢复常规限流打印
+void frameRouterSetDiagDump(bool on);
+// 运行时调整串口原始帧打印限流（0=关闭，>=1000=不限流）
+void frameRouterSetRawFps(uint16_t fps);
+uint16_t frameRouterGetRawFps();
+
 // CAN 总线接收统计（供 BLE 状态上报）
 struct CanBusStats {
   uint32_t fps;            // 最近1秒接收帧率

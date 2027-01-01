@@ -22,6 +22,8 @@ static uint32_t s_rateCount = 0;
 static uint32_t s_rateFps = 0;
 
 static bool s_sniffOn = false;
+// 诊断段抓取：只放行 0x700~0x7FF 并绕过限流，用于被动嗅探稀疏的 ISO-TP 诊断帧
+static bool s_diagDump = false;
 static uint32_t s_sniffIds[BLE_SNIFF_MAX_IDS];
 static uint8_t s_sniffIdCount = 0;
 static uint32_t s_sniffIntervalMs = 1000 / BLE_SNIFF_DEFAULT_RATE;
@@ -39,16 +41,33 @@ static bool sniffIdMatch(uint32_t id) {
   return false;
 }
 
-// 串口原始帧打印（保持原格式不变，仅做限流，避免拖慢OBD轮询）
+// 串口原始帧打印限流（运行时可调：串口命令 raw <fps>，0=关闭打印，>=1000=不限流）
+static uint16_t s_rawFps = SERIAL_RAW_MAX_FPS;
+
+void frameRouterSetRawFps(uint16_t fps) {
+  s_rawFps = fps;
+  Serial.printf("[RAW] 串口原始帧限流 = %u fps（0=关闭，>=1000=不限流）\n", (unsigned)s_rawFps);
+}
+
+uint16_t frameRouterGetRawFps() { return s_rawFps; }
+
 static void printFrameLimited(const twai_message_t& msg) {
-  static const uint32_t kMinIntervalMs = (SERIAL_RAW_MAX_FPS > 0 && SERIAL_RAW_MAX_FPS < 1000)
-                                            ? (1000 / SERIAL_RAW_MAX_FPS)
-                                            : 0;  // >=1000 视为不限流（全量采集）
-  uint32_t now = millis();
-  if (kMinIntervalMs && (now - s_lastPrintMs < kMinIntervalMs)) {
+  uint32_t kMinIntervalMs = (s_rawFps > 0 && s_rawFps < 1000) ? (1000 / s_rawFps) : 0;
+  if (s_rawFps == 0) {
     return;
   }
-  s_lastPrintMs = now;
+  if (s_diagDump) {
+    // 诊断抓取模式：非诊断段一律不打，诊断段全量打印，带宽几乎为零且一帧不漏
+    if (msg.identifier < 0x700 || msg.identifier > 0x7FF) {
+      return;
+    }
+  } else {
+    uint32_t now = millis();
+    if (kMinIntervalMs && (now - s_lastPrintMs < kMinIntervalMs)) {
+      return;
+    }
+    s_lastPrintMs = now;
+  }
   Serial.printf("[CAN] id=0x%lX dlc=%u data=", (unsigned long)msg.identifier, msg.data_length_code);
   for (uint8_t i = 0; i < msg.data_length_code; i++) {
     Serial.printf("%02X ", msg.data[i]);
@@ -113,6 +132,8 @@ static void dispatchFrame(const twai_message_t& msg) {
 void frameRouterInit() {
   s_lastPrintMs = 0;
   s_sniffOn = false;
+  s_diagDump = false;
+  s_rawFps = SERIAL_RAW_MAX_FPS;
   s_sniffIdCount = 0;
   s_lastSniffMs = 0;
 
@@ -158,6 +179,12 @@ void frameRouterPump(uint32_t waitMs) {
     first = false;
     dispatchFrame(msg);
   }
+}
+
+void frameRouterSetDiagDump(bool on) {
+  s_diagDump = on;
+  Serial.printf("[DIAG] 诊断段抓取 %s（仅 0x700~0x7FF，绕过限流；再发 diag 关闭）\n",
+                on ? "已开启" : "已关闭");
 }
 
 void frameRouterSetSniff(bool on, const uint32_t* ids, uint8_t count, uint16_t maxRate) {
