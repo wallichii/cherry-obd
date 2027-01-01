@@ -1,0 +1,266 @@
+.hero-title {
+  margin-top: 8rpx;
+  font-size: 48rpx;
+  font-weight: 600;
+  letter-spacing: 0.4rpx;
+}
+
+.hero-sub {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  color: var(--sub);
+}
+
+.bt-status {
+  margin-top: 32rpx;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 18rpx 24rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line);
+  border-radius: 24rpx;
+  font-size: 24rpx;
+  color: var(--sub);
+}
+
+.bt-status-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.bt-status-strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.bt-status-right {
+  font-size: 22rpx;
+  color: var(--faint);
+}
+
+.list-label {
+  margin: 36rpx 4rpx 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 24rpx;
+  letter-spacing: 1.2rpx;
+  color: var(--sub);
+}
+
+.scanning {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  font-size: 22rpx;
+  color: var(--faint);
+  letter-spacing: 0;
+}
+
+.spinner {
+  width: 20rpx;
+  height: 20rpx;
+  border-radius: 50%;
+  border: 3rpx solid var(--line);
+  border-top-color: var(--green);
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.scan-refresh {
+  font-size: 22rpx;
+  color: var(--green-deep);
+  letter-spacing: 0;
+}
+
+.device-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.device-item {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 24rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line);
+  border-radius: 28rpx;
+}
+
+.device-ico {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 20rpx;
+  background: var(--green-soft);
+  color: var(--green-deep);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.device-ico-text {
+  font-family: var(--mono);
+  font-size: 22rpx;
+  font-weight: 700;
+  letter-spacing: 0.5rpx;
+}
+
+.device-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.device-name {
+  font-family: var(--mono);
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.device-meta {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: var(--faint);
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.badge-soft {
+  font-size: 20rpx;
+  color: var(--green-deep);
+  background: var(--green-soft);
+  border-radius: 8rpx;
+  padding: 2rpx 10rpx;
+}
+
+.btn-connect {
+  flex: none;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--green);
+  border: 2rpx solid var(--green);
+  border-radius: 999rpx;
+  padding: 14rpx 30rpx;
+  line-height: 1.4;
+}
+
+.btn-connect.ghost {
+  color: var(--sub);
+  background: transparent;
+  border-color: var(--line);
+}
+
+.btn-connect.disabled {
+  opacity: 0.7;
+}
+
+.skel {
+  background: #edf2f0;
+  border-radius: 12rpx;
+}
+
+.skel-ico {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 20rpx;
+  flex: none;
+}
+
+.skel-line {
+  height: 20rpx;
+  width: 60%;
+}
+
+.skel-line.short {
+  height: 16rpx;
+  width: 36%;
+  margin-top: 14rpx;
+}
+
+.scanning-item {
+  opacity: 0.75;
+}
+
+.empty-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  padding: 28rpx 24rpx;
+  background: var(--card);
+  border: 2rpx dashed #cbd8d3;
+  border-radius: 28rpx;
+  text-align: center;
+}
+
+.empty-title {
+  font-size: 26rpx;
+  color: var(--sub);
+}
+
+.empty-sub {
+  font-size: 22rpx;
+  color: var(--faint);
+}
+
+.tips-card {
+  margin-top: 40rpx;
+  padding: 26rpx 28rpx;
+  background: rgba(255, 255, 255, 0.6);
+  border: 2rpx dashed #cbd8d3;
+  border-radius: 28rpx;
+}
+
+.tips-title {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--sub);
+}
+
+.tips-list {
+  margin-top: 14rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.tips-item {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  font-size: 24rpx;
+  color: var(--sub);
+}
+
+.tips-idx {
+  width: 30rpx;
+  height: 30rpx;
+  line-height: 30rpx;
+  text-align: center;
+  border-radius: 50%;
+  font-family: var(--mono);
+  font-size: 20rpx;
+  font-weight: 600;
+  color: var(--green-deep);
+  background: var(--green-soft);
+  flex: none;
+}
+
+.tips-note {
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 2rpx dashed #cbd8d3;
+  font-size: 22rpx;
+  line-height: 1.7;
+  color: var(--faint);
+}

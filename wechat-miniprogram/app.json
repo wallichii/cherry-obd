@@ -1,12 +1,36 @@
 {
   "pages": [
-    "pages/index/index"
+    "pages/vehicle/vehicle",
+    "pages/battery/battery",
+    "pages/device/device",
+    "pages/settings/settings"
   ],
   "window": {
     "navigationBarTitleText": "Cherry OBD",
-    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarBackgroundColor": "#f2f6f4",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f7f8fa"
+    "backgroundColor": "#f2f6f4",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#96a6a0",
+    "selectedColor": "#0a7a45",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/vehicle/vehicle",
+        "text": "车辆"
+      },
+      {
+        "pagePath": "pages/battery/battery",
+        "text": "电池"
+      },
+      {
+        "pagePath": "pages/device/device",
+        "text": "设备"
+      }
+    ]
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json",

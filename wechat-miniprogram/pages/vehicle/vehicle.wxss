@@ -1,0 +1,91 @@
+.hero-card {
+  padding: 30rpx 32rpx 28rpx;
+}
+
+.speed-row {
+  display: flex;
+  align-items: baseline;
+  gap: 16rpx;
+  margin-top: 12rpx;
+}
+
+.speed-num {
+  font-family: var(--mono);
+  font-size: 120rpx;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -1rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.speed-unit {
+  font-size: 28rpx;
+  color: var(--faint);
+  font-family: var(--mono);
+}
+
+.hero-pills {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 12rpx;
+  font-size: 22rpx;
+  color: var(--sub);
+  background: var(--bg);
+  border: 2rpx solid var(--line);
+  border-radius: 999rpx;
+  padding: 8rpx 20rpx;
+}
+
+.pill-green {
+  color: var(--green-deep);
+  background: var(--green-soft);
+  border-color: transparent;
+  font-weight: 500;
+}
+
+.mini-grid {
+  margin-top: 20rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20rpx;
+}
+
+.mini {
+  width: calc(50% - 10rpx);
+  padding: 24rpx 26rpx;
+}
+
+.mini-val {
+  margin-top: 16rpx;
+  font-family: var(--mono);
+  font-size: 44rpx;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-unit {
+  font-size: 22rpx;
+  color: var(--faint);
+  font-weight: 400;
+  margin-left: 4rpx;
+}
+
+.cell-card {
+  margin-top: 20rpx;
+  padding: 24rpx 28rpx;
+}
+
+.bms-more-card {
+  margin-top: 20rpx;
+  padding: 24rpx 28rpx 8rpx;
+}
+
+.kv-grid {
+  margin-top: 8rpx;
+}

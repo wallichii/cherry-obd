@@ -1,0 +1,289 @@
+page {
+  --bg: #f2f6f4;
+  --card: #ffffff;
+  --ink: #11221c;
+  --sub: #5f736c;
+  --faint: #96a6a0;
+  --line: #e2eae6;
+  --green: #0da45c;
+  --green-deep: #0a7a45;
+  --green-soft: #e3f6ec;
+  --amber: #d9922b;
+  --amber-soft: #fbf1df;
+  --red: #dd5348;
+  --mono: "SF Mono", "DIN Alternate", ui-monospace, Menlo, monospace;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "PingFang SC", "Helvetica Neue", "SF Pro Text", system-ui, sans-serif;
+  font-size: 28rpx;
+}
+
+view,
+text {
+  box-sizing: border-box;
+}
+
+.page {
+  padding: 8rpx 32rpx 40rpx;
+}
+
+/* ===== 共享指标网格（vehicle/battery 通用） ===== */
+.kv-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.kv-item {
+  width: 50%;
+  padding: 16rpx 8rpx 14rpx 0;
+  border-bottom: 2rpx solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  min-width: 0;
+}
+
+.kv-label {
+  font-size: 20rpx;
+  color: var(--faint);
+}
+
+.kv-val {
+  font-family: var(--mono);
+  font-size: 28rpx;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kv-unit {
+  font-size: 18rpx;
+  color: var(--faint);
+  font-weight: 400;
+  margin-left: 2rpx;
+}
+
+/* 通用卡片 */
+.card {
+  background: var(--card);
+  border: 2rpx solid var(--line);
+  border-radius: 32rpx;
+  padding: 28rpx 32rpx;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-label {
+  font-size: 24rpx;
+  letter-spacing: 0.8rpx;
+  color: var(--sub);
+}
+
+.src-tag {
+  font-family: var(--mono);
+  font-size: 20rpx;
+  color: var(--faint);
+  border: 2rpx solid var(--line);
+  border-radius: 8rpx;
+  padding: 2rpx 10rpx;
+  white-space: nowrap;
+}
+
+/* 状态圆点 */
+.dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: var(--faint);
+  flex: none;
+}
+
+.dot-green {
+  background: var(--green);
+}
+
+.dot-amber {
+  background: var(--amber);
+}
+
+/* 页面顶部连接状态条 */
+.conn-bar {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 12rpx 8rpx 24rpx;
+  font-size: 24rpx;
+  color: var(--sub);
+}
+
+.conn-bar .dot-green {
+  box-shadow: 0 0 0 6rpx rgba(13, 164, 92, 0.14);
+}
+
+.conn-name {
+  font-family: var(--mono);
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.conn-meta {
+  color: var(--faint);
+}
+
+.sig-bars {
+  margin-left: auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 4rpx;
+  height: 24rpx;
+}
+
+.sig-bars .sig-bar {
+  width: 6rpx;
+  border-radius: 2rpx;
+  background: var(--green);
+}
+
+.sig-bars .sig-bar-1 {
+  height: 8rpx;
+}
+
+.sig-bars .sig-bar-2 {
+  height: 12rpx;
+}
+
+.sig-bars .sig-bar-3 {
+  height: 18rpx;
+}
+
+.sig-bars .sig-bar-4 {
+  height: 24rpx;
+  opacity: 0.35;
+}
+
+/* 电池概况卡 */
+.pack-card {
+  margin-top: 20rpx;
+  display: flex;
+  align-items: center;
+  gap: 32rpx;
+  padding: 26rpx 32rpx;
+}
+
+.soc-ring {
+  position: relative;
+  width: 168rpx;
+  flex: none;
+  text-align: center;
+}
+
+.soc-ring-box {
+  position: relative;
+  width: 144rpx;
+  height: 144rpx;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: #e8efeb;
+}
+
+.soc-ring-hole {
+  position: absolute;
+  left: 12rpx;
+  top: 12rpx;
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.soc-center {
+  position: absolute;
+  top: 0;
+  left: 12rpx;
+  width: 144rpx;
+  height: 144rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2rpx;
+  font-family: var(--mono);
+}
+
+.soc-num {
+  font-size: 42rpx;
+  font-weight: 600;
+}
+
+.soc-pct {
+  font-size: 20rpx;
+  color: var(--faint);
+  margin-top: 12rpx;
+}
+
+.soc-label {
+  font-size: 20rpx;
+  color: var(--faint);
+  margin-top: 4rpx;
+}
+
+.pack-stats {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.stat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 24rpx;
+  color: var(--sub);
+}
+
+.stat-val {
+  font-family: var(--mono);
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.stat-unit {
+  font-size: 20rpx;
+  color: var(--faint);
+  font-weight: 400;
+  margin-left: 2rpx;
+}
+
+/* 单体电压摘要 */
+.cell-stats {
+  display: flex;
+  gap: 40rpx;
+  margin-top: 18rpx;
+}
+
+.cell-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.cell-stat-label {
+  font-size: 20rpx;
+  color: var(--faint);
+}
+
+.cell-stat-val {
+  font-family: var(--mono);
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.cell-stat-val.accent {
+  color: var(--green-deep);
+}

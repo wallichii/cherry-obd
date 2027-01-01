@@ -1,0 +1,79 @@
+<view class="page">
+  <view class="card form-card">
+    <view class="form-row">
+      <view class="form-label-wrap">
+        <text class="form-label">同步后自动上传</text>
+        <text class="form-hint">每次统计同步完成后自动传到云端</text>
+      </view>
+      <switch checked="{{cfg.enabled}}" color="#0da45c" bindchange="onEnabled" />
+    </view>
+
+    <view class="form-row">
+      <text class="form-label">云厂商 / 协议</text>
+      <picker range="{{providerLabels}}" value="{{providerIndex}}" bindchange="onProvider">
+        <view class="picker-val">{{providerLabels[providerIndex]}}</view>
+      </picker>
+    </view>
+
+    <view class="form-row col">
+      <text class="form-label">Endpoint</text>
+      <input class="form-input" value="{{cfg.endpoint}}" placeholder="{{endpointHint}}"
+        placeholder-class="ph" bindinput="onInput" data-k="endpoint" />
+    </view>
+
+    <view class="form-row col">
+      <text class="form-label">Bucket</text>
+      <input class="form-input" value="{{cfg.bucket}}" placeholder="my-bucket" placeholder-class="ph"
+        bindinput="onInput" data-k="bucket" />
+    </view>
+
+    <view class="form-row col">
+      <text class="form-label">AccessKey ID</text>
+      <input class="form-input" value="{{cfg.ak}}" placeholder="LTAI..." placeholder-class="ph"
+        bindinput="onInput" data-k="ak" />
+    </view>
+
+    <view class="form-row col">
+      <text class="form-label">AccessKey Secret</text>
+      <input class="form-input" password value="{{cfg.sk}}" placeholder="仅存本机" placeholder-class="ph"
+        bindinput="onInput" data-k="sk" />
+    </view>
+
+    <view class="form-row col">
+      <text class="form-label">Region</text>
+      <input class="form-input" value="{{cfg.region}}" placeholder="{{regionHint}}"
+        placeholder-class="ph" bindinput="onInput" data-k="region" />
+    </view>
+
+    <view class="form-row" wx:if="{{cfg.provider === 's3'}}">
+      <view class="form-label-wrap">
+        <text class="form-label">Path-Style 寻址</text>
+        <text class="form-hint">MinIO / 部分网关需要（endpoint/bucket/key）</text>
+      </view>
+      <switch checked="{{cfg.pathStyle}}" color="#0da45c" bindchange="onPathStyle" />
+    </view>
+
+    <view class="form-row last">
+      <text class="form-label">对象前缀</text>
+      <input class="form-input" value="{{cfg.prefix}}" placeholder="cherry-obs/stats"
+        placeholder-class="ph" bindinput="onInput" data-k="prefix" />
+    </view>
+  </view>
+
+  <view class="btn-row">
+    <button class="act-btn primary" bindtap="onSave">保存配置</button>
+    <button class="act-btn ghost" bindtap="onClear">清除</button>
+  </view>
+
+  <view wx:if="{{msg}}" class="form-msg">{{msg}}</view>
+
+  <view class="tip-card">
+    <text class="tip-title">使用说明</text>
+    <text class="tip-line">· 需在小程序后台把云端域名加入 request 合法域名（开发期可勾选“不校验合法域名”）</text>
+    <text class="tip-line">· AK/SK 明文存在本机小程序存储，仅限个人使用</text>
+    <text class="tip-line">· 建议用子账号：目标 Bucket 的写入 + 列表 + 读取权限，不要用主账号 AK</text>
+    <text class="tip-line">· 上传对象：{前缀}/{设备名}/cherry-obd-stats-时间.csv</text>
+    <text class="tip-line">· 导出的 CSV 可在「历史统计 → 导入」恢复（聊天文件/剪贴板/云端下载三个来源）</text>
+    <text class="tip-line">· Endpoint 不含 bucket 与 https://，按提示填 region 域名即可</text>
+  </view>
+</view>

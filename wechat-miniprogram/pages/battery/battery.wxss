@@ -1,0 +1,257 @@
+.battery-hero {
+  margin-top: 0;
+}
+
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: var(--sub);
+  background: #eef3f0;
+  border-radius: 16rpx;
+  padding: 10rpx 18rpx;
+  align-self: flex-start;
+}
+
+.section-label {
+  margin: 32rpx 4rpx 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 24rpx;
+  color: var(--sub);
+  letter-spacing: 0.8rpx;
+}
+
+.section-note {
+  font-size: 20rpx;
+  color: var(--faint);
+  letter-spacing: 0;
+}
+
+/* 电池信息卡片 */
+.kv-card {
+  padding: 20rpx 28rpx 6rpx;
+}
+
+/* 单体电压 */
+.battery-cell-stats {
+  margin: 0 4rpx 16rpx;
+  display: flex;
+  gap: 40rpx;
+}
+
+.cell-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.cell-stat-label {
+  font-size: 20rpx;
+  color: var(--faint);
+}
+
+.cell-stat-val {
+  font-family: var(--mono);
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.cell-stat-val.accent {
+  color: var(--green-deep);
+}
+
+.cell-stat-val.hot {
+  color: var(--red);
+}
+
+.cell-stat-val.low {
+  color: var(--amber);
+}
+
+.cells-card {
+  padding: 20rpx 18rpx;
+}
+
+.cells-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+}
+
+.cell-item {
+  width: calc((100% - 32rpx) / 5);
+  padding: 10rpx 4rpx 8rpx;
+  border-radius: 12rpx;
+  background: var(--bg);
+  border: 2rpx solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rpx;
+  box-sizing: border-box;
+}
+
+.cell-item.max {
+  border-color: var(--red);
+  background: #fdf1ef;
+}
+
+.cell-item.max .cell-val {
+  color: var(--red);
+}
+
+.cell-item.min {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.cell-item.min .cell-val {
+  color: var(--amber);
+}
+
+.cell-item.invalid .cell-val {
+  color: var(--faint);
+}
+
+.cell-no {
+  font-family: var(--mono);
+  font-size: 16rpx;
+  color: var(--faint);
+  line-height: 1;
+}
+
+.cell-val {
+  font-family: var(--mono);
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.cell-unit {
+  font-size: 14rpx;
+  color: var(--faint);
+  font-weight: 400;
+  margin-left: 2rpx;
+}
+
+.cell-legend {
+  margin: 10rpx 4rpx 0;
+  display: flex;
+  gap: 24rpx;
+  font-size: 20rpx;
+}
+
+.legend-max {
+  color: var(--red);
+}
+
+.legend-min {
+  color: var(--amber);
+}
+
+/* 电池温度 */
+.temp-summary-card {
+  padding: 24rpx 28rpx;
+  display: flex;
+  justify-content: space-between;
+  gap: 12rpx;
+  flex-wrap: wrap;
+}
+
+.temps-card {
+  margin-top: 16rpx;
+  padding: 20rpx 18rpx;
+}
+
+.temps-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+}
+
+.temp-chip {
+  width: calc((100% - 24rpx) / 4);
+  padding: 10rpx 8rpx;
+  border-radius: 12rpx;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+  box-sizing: border-box;
+}
+
+.temp-chip.invalid .temp-val {
+  color: var(--faint);
+}
+
+.temp-no {
+  font-family: var(--mono);
+  font-size: 16rpx;
+  color: var(--faint);
+  line-height: 1;
+}
+
+.temp-val {
+  font-family: var(--mono);
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.temp-unit {
+  font-size: 16rpx;
+  color: var(--faint);
+  font-weight: 400;
+  margin-left: 2rpx;
+}
+
+/* CAN 状态卡片 */
+.can-card {
+  padding: 20rpx 28rpx 6rpx;
+  margin-bottom: 20rpx;
+}
+
+/* 历史统计卡片 */
+.hist-card {
+  padding: 20rpx 28rpx 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.hist-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+  padding-top: 20rpx;
+  border-top: 2rpx solid var(--line, #e2eae6);
+}
+
+.hist-btn {
+  flex: 1;
+  margin: 0;
+  font-size: 24rpx;
+  border-radius: 12rpx;
+  background: var(--green-soft, #e3f6ec);
+  color: var(--green-deep, #0a7a45);
+  line-height: 2.4;
+}
+
+.hist-btn::after {
+  border: none;
+}
+
+.hist-btn.ghost {
+  background: transparent;
+  border: 2rpx solid var(--line, #e2eae6);
+  color: var(--sub, #5f736c);
+}
+
+.hist-msg {
+  margin-top: 16rpx;
+  font-size: 22rpx;
+  color: var(--sub, #5f736c);
+  word-break: break-all;
+  line-height: 1.5;
+}
