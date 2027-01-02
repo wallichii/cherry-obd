@@ -83,33 +83,6 @@
     return { id: id, dlc: dlc, data: data };
   }
 
-  // 固件 OBD 工程值输出：转速: 1234.5 rpm / 车速: 32 km/h / 冷却液温度: 85 ℃ ...
-  var METRIC_KEYS = {
-    '转速': 'rpm',
-    '车速': 'speed',
-    '冷却液温度': 'coolant',
-    '控制模块电压': 'voltage',
-    '燃油液位': 'fuel'
-  };
-
-  function parseObdLine(line) {
-    var m = /^(转速|车速|冷却液温度|控制模块电压|燃油液位):\s*([+-]?\d+(?:\.\d+)?)\s*(.*)$/.exec(line);
-    if (!m) return null;
-    return {
-      key: METRIC_KEYS[m[1]],
-      label: m[1],
-      value: parseFloat(m[2]),
-      unit: m[3].trim()
-    };
-  }
-
-  // PID 无响应：PID 0x0C(转速) 无响应
-  function parseMissLine(line) {
-    var m = /^PID\s+0x([0-9A-Fa-f]{2})\(([^)]*)\)\s*无响应/.exec(line);
-    if (!m) return null;
-    return { pid: m[1].toUpperCase(), name: m[2] };
-  }
-
   // 过滤输入："0x3A4, 3B2" -> Set(['3A4','3B2'])
   function parseIdFilter(text) {
     var set = {};
@@ -143,8 +116,6 @@
     LineReader: LineReader,
     openPort: openPort,
     parseCanLine: parseCanLine,
-    parseObdLine: parseObdLine,
-    parseMissLine: parseMissLine,
     parseIdFilter: parseIdFilter,
     formatTime: formatTime,
     formatDateTime: formatDateTime

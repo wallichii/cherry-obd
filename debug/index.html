@@ -38,43 +38,15 @@
         <span class="chip-v" id="stat-can">0</span>
       </div>
       <div class="chip">
-        <span class="chip-k">OBD 无响应</span>
-        <span class="chip-v" id="stat-miss">0</span>
-      </div>
-      <div class="chip">
         <span class="chip-k">已运行</span>
         <span class="chip-v" id="stat-uptime">--:--</span>
       </div>
-    </section>
-
-    <section class="metrics" aria-label="OBD 实时数据">
-      <article class="metric stale" data-metric="rpm">
-        <div class="m-label">发动机转速</div>
-        <div class="m-reading"><span class="m-value">--</span><span class="m-unit">rpm</span></div>
-      </article>
-      <article class="metric stale" data-metric="speed">
-        <div class="m-label">车速</div>
-        <div class="m-reading"><span class="m-value">--</span><span class="m-unit">km/h</span></div>
-      </article>
-      <article class="metric stale" data-metric="coolant">
-        <div class="m-label">冷却液温度</div>
-        <div class="m-reading"><span class="m-value">--</span><span class="m-unit">℃</span></div>
-      </article>
-      <article class="metric stale" data-metric="voltage">
-        <div class="m-label">控制模块电压</div>
-        <div class="m-reading"><span class="m-value">--</span><span class="m-unit">V</span></div>
-      </article>
-      <article class="metric stale" data-metric="fuel">
-        <div class="m-label">燃油液位</div>
-        <div class="m-reading"><span class="m-value">--</span><span class="m-unit">%</span></div>
-      </article>
     </section>
 
     <section class="console" aria-label="实时日志">
       <div class="console-head">
         <div class="tabs" id="log-tabs">
           <button class="tab active" data-filter="all">全部</button>
-          <button class="tab" data-filter="obd">OBD 数据</button>
           <button class="tab" data-filter="can">CAN 原始帧</button>
           <button class="tab" data-filter="sys">系统</button>
         </div>
@@ -87,7 +59,7 @@
       <div class="console-body" id="log-body">
         <div class="empty-hint" id="empty-hint">
           点击右上角「连接串口」，选择 ESP32 的 USB 串口（CH340 / CP210x，921600 baud）。<br>
-          固件会周期上报 OBD 标准 PID，并持续打印被动收到的 CAN 原始帧。<br>
+          固件会持续打印被动收到的 CAN 原始帧与系统日志（BMS 解码见「BMS 嗅探」页）。<br>
           连接前请先关闭 Arduino IDE 的串口监视器，避免串口占用。
         </div>
       </div>

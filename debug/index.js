@@ -1,4 +1,4 @@
-/* Cherry OBD 查看台：连接 ESP32 串口，实时展示 OBD 工程值与日志 */
+/* Cherry OBD 查看台：连接 ESP32 串口，实时展示 CAN 原始帧与系统日志 */
 (function () {
   'use strict';
 
@@ -16,22 +16,10 @@
   var btnPause = $('btn-pause');
   var btnClear = $('btn-clear');
   var statCan = $('stat-can');
-  var statMiss = $('stat-miss');
   var statUptime = $('stat-uptime');
 
   var MAX_LOGS = 1500;
   var MAX_DOM_LINES = 1000;
-  var STALE_MS = 6000;
-
-  var metrics = {};
-  Array.prototype.forEach.call(document.querySelectorAll('.metric'), function (el) {
-    metrics[el.getAttribute('data-metric')] = {
-      el: el,
-      valueEl: el.querySelector('.m-value'),
-      ts: 0,
-      lastValue: null
-    };
-  });
 
   var connection = null;
   var reader = new CS.LineReader();
@@ -39,7 +27,6 @@
   var filter = 'all';
   var paused = false;
   var canCount = 0;
-  var missCount = 0;
   var connectedAt = 0;
 
   function showNotice(msg) {
@@ -71,7 +58,7 @@
 
   function makeLogNode(entry) {
     var div = document.createElement('div');
-    div.className = 'log-line ' + (entry.type === 'miss' ? 'miss' : entry.type);
+    div.className = 'log-line ' + entry.type;
     var ts = document.createElement('span');
     ts.className = 'ts';
     ts.textContent = CS.formatTime(entry.ts);
@@ -93,7 +80,7 @@
   function rebuildLog() {
     logBody.innerHTML = '';
     var list = logs.filter(function (e) {
-      return filter === 'all' || e.type === filter || (filter === 'sys' && e.type === 'miss');
+      return filter === 'all' || e.type === filter;
     });
     var frag = document.createDocumentFragment();
     list.slice(-MAX_DOM_LINES).forEach(function (e) { frag.appendChild(makeLogNode(e)); });
@@ -119,18 +106,6 @@
     scrollToBottomIfNeeded();
   }
 
-  function updateMetric(obd) {
-    var m = metrics[obd.key];
-    if (!m) return;
-    m.ts = Date.now();
-    if (m.lastValue === null || m.lastValue !== obd.value) {
-      m.lastValue = obd.value;
-      m.valueEl.textContent = String(obd.value);
-    }
-    m.el.classList.remove('stale');
-    m.el.classList.add('live');
-  }
-
   function handleLine(line) {
     if (!line) return;
     var can = CS.parseCanLine(line);
@@ -140,33 +115,13 @@
       pushLog('can', '[CAN] id=0x' + can.id + ' dlc=' + can.dlc + ' data=' + can.data.join(' '));
       return;
     }
-    var miss = CS.parseMissLine(line);
-    if (miss) {
-      missCount++;
-      statMiss.textContent = String(missCount);
-      pushLog('sys', line);
-      return;
-    }
-    var obd = CS.parseObdLine(line);
-    if (obd) {
-      updateMetric(obd);
-      pushLog('obd', line);
-      return;
-    }
     pushLog('sys', line);
   }
 
-  // 定期刷新卡片陈旧状态与运行时长
+  // 定期刷新运行时长
   setInterval(function () {
-    var now = Date.now();
-    Object.keys(metrics).forEach(function (k) {
-      var m = metrics[k];
-      if (m.ts && now - m.ts > STALE_MS) {
-        m.el.classList.add('stale');
-        m.el.classList.remove('live');
-      }
-    });
     if (connectedAt) {
+      var now = Date.now();
       var s = Math.floor((now - connectedAt) / 1000);
       statUptime.textContent =
         String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -233,8 +188,6 @@
     logs = [];
     logBody.innerHTML = '';
     canCount = 0;
-    missCount = 0;
     statCan.textContent = '0';
-    statMiss.textContent = '0';
   });
 })();
