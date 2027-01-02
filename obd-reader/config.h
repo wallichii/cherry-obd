@@ -7,19 +7,14 @@
 // 小蚂蚁CAN总线速率，常见500k，如嗅探无数据可尝试250k
 #define TWAI_BITRATE_KBPS 500
 
-// ===== OBD2 协议参数 =====
-#define OBD_REQUEST_ID 0x7DF   // 标准OBD广播请求
-#define OBD_RESP_ID_MIN 0x7E8  // ECU响应ID范围
-#define OBD_RESP_ID_MAX 0x7EF
-#define OBD_RESPONSE_TIMEOUT_MS 300
-
-// ===== 轮询周期与数据有效期 =====
-#define OBD_POLL_INTERVAL_MS 200
-// 超过该时间未刷新成功的PID值不再写入BLE快照（由小程序显示--/延迟）
-#define OBD_VALUE_EXPIRE_MS 5000
+// ===== 车型适配器选择（编译期）=====
+// 可选值见 bms_adapter.h 注册表：chery-ant（小蚂蚁）/ generic（通用模板）
+// 新增车型：新建 bms_adapter_xxx.cpp 注册适配器，改此处并重新编译
+#define CAR_PROFILE_CHERY_ANT 1
+#define BMS_ADAPTER_ID "chery-ant"
 
 // ===== 串口原始帧打印限流（帧/秒）=====
-// 仅限制 [CAN] 原始帧打印，不影响OBD值输出、BMS解码和BLE转发
+// 仅限制 [CAN] 原始帧打印，不影响BMS解码和BLE转发
 // 现场差分采集期提到 2000（总线实测约 360fps，等于不漏帧）；采集结束回 40 省带宽
 // 抓稀疏诊断帧请用 `diag` 命令（只放行 0x700~0x7FF 且不受本限流约束），不要靠调大此值
 #define SERIAL_RAW_MAX_FPS 40
@@ -31,11 +26,11 @@
 // x：架构/协议不兼容变更；y：新增功能/命令/字段；z：问题修复与细节调整
 // 固件版本
 #define FW_VERSION_MAJOR 0
-#define FW_VERSION_MINOR 6
+#define FW_VERSION_MINOR 7
 #define FW_VERSION_PATCH 0
 // 协议版本（hello 消息的 proto 字段），随 BLE 协议字段/命令变化独立递增
-#define PROTO_VERSION_MAJOR 1
-#define PROTO_VERSION_MINOR 4
+#define PROTO_VERSION_MAJOR 2
+#define PROTO_VERSION_MINOR 2
 #define PROTO_VERSION_PATCH 0
 
 #define VERSION_STR_HELPER(x) #x
@@ -64,7 +59,7 @@
 // ===== 统计记录（LittleFS 存于 spiffs 分区 0x160000 ≈ 1.375MB）=====
 // 采样落盘周期：60s ≈ 12.8天滚动覆盖（18432条×64B，36个32KB分段文件）
 #define STATS_INTERVAL_MS 60000
-// 单次BLE同步最多回传记录数（200条×2包≈64KB，数秒完成）
+// 单次BLE同步最多回传记录数（200条×3包≈100KB，数秒完成）
 #define STATS_SYNC_MAX 200
 
 // ===== 运行日志（LittleFS 独立文件，与统计互不干扰）=====

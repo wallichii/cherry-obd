@@ -22,11 +22,11 @@ enum BmsField {
   BF_V12,      // v12 = 12V 电压    0x450 b0 ×0.1（充电13.5/上电14.2/未上电12.5V 三平台）
   BF_STATE,    // state 整车状态    0x403 b0 + 0x469 b6充电标志
   BF_SLEEP,    // sleep             待定
-  BF_CONS,     // cons 百公里电耗   待定
+  BF_CONS,     // cons 瞬时电耗     (0x403驱动W + 12V×0x450 b1辅机W)/车速/10，车速<1按100km/h折算
   BF_COUNT
 };
 
-// BMS 指标与电芯/温度明细（总览与单体/温度明细的定稿ID均由 bmsDataOnFrame 缓存解码）
+// BMS 指标与电芯/温度明细（数据模型，供适配器写入、BLE/统计读取）
 struct BmsData {
   bool valid;
   uint32_t updatedMs;
@@ -73,9 +73,9 @@ struct BmsData {
 };
 
 void bmsDataInit();
-// 在loop任务中周期调用；Mock开启时刷新模拟数据，否则按缓存帧刷新解码字段
+// 在loop任务中周期调用；Mock开启时刷新模拟数据，否则委托当前适配器解码
 void bmsDataTick(uint32_t now);
-// 帧路由喂入CAN帧，缓存已定稿ID（总览/单体/温度）原始数据用于解码
+// 帧路由喂入CAN帧，转发给当前适配器缓存
 void bmsDataOnFrame(uint32_t id, const uint8_t* data, uint8_t len);
 // 开启/关闭Mock演示数据
 void bmsDataSetMock(bool on);
@@ -83,3 +83,7 @@ void bmsDataSetMock(bool on);
 const BmsData* bmsDataGet();
 // 判断某字段组是否在有效期内
 bool bmsFieldFresh(const BmsData* d, BmsField f, uint32_t now);
+// 当前生效的适配器 id（串口 status 诊断用）
+const char* bmsAdapterId();
+// 当前适配器的字段来源标注 JSON 片段数组（nullptr 结尾；无标注返回 nullptr）
+const char* const* bmsAdapterMeta();

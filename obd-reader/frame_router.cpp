@@ -2,7 +2,6 @@
 #include "frame_router.h"
 #include "config.h"
 #include "can_bus.h"
-#include "obd2.h"
 #include "ble_service.h"
 #include "bms_data.h"
 
@@ -111,9 +110,6 @@ static void recordFrameStats(const twai_message_t& msg) {
 
 static void dispatchFrame(const twai_message_t& msg) {
   recordFrameStats(msg);
-
-  // OBD响应匹配必须每帧都看到，不受打印/嗅探限流影响
-  obd2OnFrame(msg);
 
   // BMS定稿字段解码（内部按ID过滤，Mock模式下跳过）
   bmsDataOnFrame(msg.identifier, msg.data, msg.data_length_code);

@@ -70,7 +70,6 @@ static volatile bool s_evtHelloReq = false;
 static volatile bool s_evtAdvRestart = false;
 
 // 订阅状态与嗅探开关（命令由loop任务处理）
-static bool s_subObd = false;
 static bool s_subBms = false;
 static bool s_sniffOn = false;
 static uint32_t s_lastSnapshotMs = 0;
@@ -78,11 +77,11 @@ static uint32_t s_lastSnapshotMs = 0;
 // 状态特征值：hello消息，连接后notify且Read返回
 static char s_helloMsg[112];
 
-// ===== 历史统计同步状态（APP发 hist 命令后逐条回传）=====
+// ===== 历史统计同步状态（APP发 hist 命令后逐条回传，每条分 g0/g1/g2 三包）=====
 static bool s_histActive = false;
 static uint16_t s_histRemain = 0;
 static bool s_histHasRec = false;
-static bool s_histSentG0 = false;
+static uint8_t s_histGroup = 0;  // 当前记录待发组号 0/1/2
 static StatsRecord s_histRec;
 
 // ===== 命令分片重组（APP按20字节分片写入时累积到完整JSON对象）=====
@@ -92,27 +91,8 @@ static int8_t s_cmdDepth = 0;
 static bool s_cmdInString = false;
 static bool s_cmdEscape = false;
 
-// ===== 车辆快照值 =====
-static bool s_rpmValid = false;
-static float s_rpm = 0.0f;
-static uint32_t s_rpmMs = 0;
-
-static bool s_spdValid = false;
-static uint8_t s_spd = 0;
-static uint32_t s_spdMs = 0;
-
-static bool s_coolValid = false;
-static int s_cool = 0;
-static uint32_t s_coolMs = 0;
-
-static bool s_voltValid = false;
-static float s_volt = 0.0f;
-static uint32_t s_voltMs = 0;
-
-// Mock演示模式状态（无CAN时生成模拟OBD数据）
+// Mock演示模式状态（无CAN时生成模拟BMS数据）
 static bool s_mockOn = false;
-static uint32_t s_mockStartMs = 0;
-static uint32_t s_lastMockMs = 0;
 // 诊断计数（串口 status 命令查询）
 static uint32_t s_snapshotQueued = 0;
 static uint32_t s_notifySkipped = 0;
@@ -369,39 +349,14 @@ static void notifyTask(void* arg) {
 
 // ===== 快照组装 =====
 
-static bool fieldFresh(bool valid, uint32_t updatedMs, uint32_t now) {
-  return valid && (now - updatedMs) < OBD_VALUE_EXPIRE_MS;
-}
-
 static bool bmsFresh(const BmsData* d, uint32_t now) {
   return d && d->valid && (now - d->updatedMs) < BMS_VALUE_EXPIRE_MS;
 }
 
+// 1Hz 心跳快照：仅携带设备运行毫秒（小程序用作刷新触发与墙钟锚点），BMS 数据经 bs/c/tp 下发
 static void buildSnapshot(char* out, size_t size) {
   uint32_t now = millis();
-  int n = snprintf(out, size, "{\"t\":\"m\",\"ms\":%lu", (unsigned long)now);
-  if (s_subObd) {
-    n += snprintf(out + n, size - n, ",\"obd\":{");
-    bool first = true;
-    if (fieldFresh(s_rpmValid, s_rpmMs, now)) {
-      n += snprintf(out + n, size - n, "%s\"rpm\":%.1f", first ? "" : ",", s_rpm);
-      first = false;
-    }
-    if (fieldFresh(s_spdValid, s_spdMs, now)) {
-      n += snprintf(out + n, size - n, "%s\"spd\":%u", first ? "" : ",", (unsigned)s_spd);
-      first = false;
-    }
-    if (fieldFresh(s_coolValid, s_coolMs, now)) {
-      n += snprintf(out + n, size - n, "%s\"cool\":%d", first ? "" : ",", s_cool);
-      first = false;
-    }
-    if (fieldFresh(s_voltValid, s_voltMs, now)) {
-      n += snprintf(out + n, size - n, "%s\"volt\":%.2f", first ? "" : ",", s_volt);
-      first = false;
-    }
-    n += snprintf(out + n, size - n, "}");
-  }
-  snprintf(out + n, size - n, "}");
+  snprintf(out, size, "{\"t\":\"m\",\"ms\":%lu}", (unsigned long)now);
 }
 
 static const char* twaiStateName(twai_state_t st) {
@@ -540,45 +495,62 @@ static void sendBmsSummary(const BmsData* d, uint32_t now) {
 #undef BMS_ADD
 }
 
-// ===== 历史统计同步（g0=元数据+CAN，g1=BMS+OBD，单包均<182B兼容MTU 185）=====
+// ===== 历史统计同步（协议 2.2：g0=元数据，g1=电量/电压/电流/续航等，g2=单体/温度/剩余电量/能量积分）=====
+// 单包均 <182B 兼容 MTU 185；g0/g1/g2 按同序号顺序下发，小程序合并后提交
 
 static void buildHistG0(const StatsRecord& r, char* out, size_t size) {
   snprintf(out, size,
-           "{\"t\":\"h\",\"i\":%lu,\"b\":%u,\"u\":%lu,\"e\":%lu,\"g\":0,\"d\":{\"fl\":%u,"
-           "\"ct\":%lu,\"cf\":%u,\"ca\":%u,\"ci\":%u,\"cr\":%u,\"ce\":%u,\"cx\":%u}}",
+           "{\"t\":\"h\",\"i\":%lu,\"b\":%u,\"u\":%lu,\"e\":%lu,\"g\":0,\"d\":{\"fl\":%u}}",
            (unsigned long)r.seq, (unsigned)r.bootId, (unsigned long)r.uptimeS,
-           (unsigned long)r.epoch, (unsigned)r.flags, (unsigned long)r.canTotal,
-           (unsigned)r.canFpsMax, (unsigned)r.canFpsAvg, (unsigned)r.canIds, (unsigned)r.canRec,
-           (unsigned)r.canTec, (unsigned)r.canExt);
+           (unsigned long)r.epoch, (unsigned)r.flags);
 }
 
 static void buildHistG1(const StatsRecord& r, char* out, size_t size) {
   snprintf(out, size,
            "{\"t\":\"h\",\"i\":%lu,\"g\":1,\"d\":{\"s0\":%u,\"s1\":%u,\"p0\":%u,\"p1\":%u,"
-           "\"k0\":%u,\"k1\":%u,\"t0\":%d,\"t1\":%d,\"n\":%u,\"o0\":%u,\"o1\":%u,\"o2\":%u,\"o3\":%d}}",
+           "\"c0\":%d,\"w0\":%u,\"r0\":%u,\"r1\":%u,\"v0\":%u,\"v1\":%u,"
+           "\"soh\":%u,\"n\":%u,\"pr\":%u,\"ch\":%u}}",
            (unsigned long)r.seq, (unsigned)r.socMin, (unsigned)r.socMax, (unsigned)r.packVMin,
-           (unsigned)r.packVMax, (unsigned)r.cellMin, (unsigned)r.cellMax, (int)r.tempMin,
-           (int)r.tempMax, (unsigned)r.cellCount, (unsigned)r.obdSpdMax, (unsigned)r.obdRpmMax,
-           (unsigned)r.obdVoltMin, (int)r.obdCoolMax);
+           (unsigned)r.packVMax, (int)r.curMax, (unsigned)r.pwrMax, (unsigned)r.rangeMin,
+           (unsigned)r.rangeMax, (unsigned)r.v12Min, (unsigned)r.v12Max, (unsigned)r.soh,
+           (unsigned)r.cellCount, (unsigned)r.probeCount, (unsigned)r.flags2);
 }
 
-// 每个loop推进一条记录的回传（g0、g1分两次投递，队列满时下个loop重试）
+static void buildHistG2(const StatsRecord& r, char* out, size_t size) {
+  snprintf(out, size,
+           "{\"t\":\"h\",\"i\":%lu,\"g\":2,\"d\":{\"k0\":%u,\"k1\":%u,\"kd\":%u,"
+           "\"t0\":%d,\"t1\":%d,\"ta0\":%d,\"ta1\":%d,\"e0\":%u,\"e1\":%u,"
+           "\"ck\":%u,\"dk\":%u,\"ca\":%u,\"cs\":%u}}",
+           (unsigned long)r.seq, (unsigned)r.cellMin, (unsigned)r.cellMax, (unsigned)r.vdiffMax,
+           (int)r.tempMin, (int)r.tempMax, (int)r.tempAvgMin, (int)r.tempAvgMax,
+           (unsigned)r.remainMin, (unsigned)r.remainMax, (unsigned)r.chgKwh,
+           (unsigned)r.drvKwh, (unsigned)r.chgAh, (unsigned)r.chgSec);
+}
+
+// 每个loop推进一条记录的回传（g0→g1→g2依次投递，队列满时下个loop重试）
 static void pumpHistSync() {
   if (!s_histActive) {
     return;
   }
   char buf[kNotifyMaxLen];
   if (s_histHasRec) {
-    if (!s_histSentG0) {
+    bool ok = false;
+    if (s_histGroup == 0) {
       buildHistG0(s_histRec, buf, sizeof(buf));
-      if (postNotify(buf, strlen(buf))) {
-        s_histSentG0 = true;
-      }
-    } else {
+      ok = postNotify(buf, strlen(buf));
+    } else if (s_histGroup == 1) {
       buildHistG1(s_histRec, buf, sizeof(buf));
-      if (postNotify(buf, strlen(buf))) {
+      ok = postNotify(buf, strlen(buf));
+    } else {
+      buildHistG2(s_histRec, buf, sizeof(buf));
+      ok = postNotify(buf, strlen(buf));
+    }
+    if (ok) {
+      if (s_histGroup >= 2) {
         s_histHasRec = false;
         s_histRemain--;
+      } else {
+        s_histGroup++;
       }
     }
   }
@@ -592,8 +564,20 @@ static void pumpHistSync() {
       logStorePrintf("BLE", "hist sync done");
     } else {
       s_histHasRec = true;
-      s_histSentG0 = false;
+      s_histGroup = 0;
     }
+  }
+}
+
+// ===== 字段来源标注（协议 2.1）：转发当前适配器的 meta 片段（r=直接采集 / c:公式=计算）=====
+// 具体公式由车型适配器给出（ble_service 不写车型 CAN ID/偏移）；订阅后一次性下发
+static void sendFieldMeta() {
+  const char* const* meta = bmsAdapterMeta();
+  if (!meta) {
+    return;
+  }
+  for (uint8_t i = 0; meta[i] != nullptr && i < 8; i++) {
+    postNotify(meta[i], strlen(meta[i]));
   }
 }
 
@@ -606,18 +590,16 @@ static void handleCommand(const char* json) {
   }
 
   if (strcmp(cmd, "sub") == 0) {
-    long obd = 0;
     long bms = 0;
-    jsonGetInt(json, "obd", &obd);
     jsonGetInt(json, "bms", &bms);
-    s_subObd = (obd != 0);
     s_subBms = (bms != 0);
-    Serial.printf("[BLE] cmd sub obd=%d bms=%d\n", s_subObd ? 1 : 0, s_subBms ? 1 : 0);
-    logStorePrintf("BLE", "sub obd=%d bms=%d", s_subObd ? 1 : 0, s_subBms ? 1 : 0);
+    Serial.printf("[BLE] cmd sub bms=%d\n", s_subBms ? 1 : 0);
+    logStorePrintf("BLE", "sub bms=%d", s_subBms ? 1 : 0);
     // 订阅后立即补发一帧快照
     s_lastSnapshotMs = millis() - BLE_SNAPSHOT_INTERVAL_MS;
     static const char kAck[] = "{\"t\":\"ack\",\"c\":\"sub\"}";
     postNotify(kAck, sizeof(kAck) - 1);
+    sendFieldMeta();
   } else if (strcmp(cmd, "sniff") == 0) {
     long on = 0;
     jsonGetInt(json, "on", &on);
@@ -665,7 +647,7 @@ static void handleCommand(const char* json) {
     statsStoreBeginSync((uint32_t)from, (uint16_t)n, &send, &total, &last);
     s_histRemain = send;
     s_histHasRec = false;
-    s_histSentG0 = false;
+    s_histGroup = 0;
     s_histActive = (send > 0);
     char buf[kNotifyMaxLen];
     snprintf(buf, sizeof(buf), "{\"t\":\"hh\",\"n\":%u,\"tot\":%lu,\"last\":%lu}",
@@ -859,32 +841,6 @@ void bleServiceInit() {
   logStorePrintf("BLE", "init ok stack=%s", BLE.getStackName());
 }
 
-// 生成变化的模拟OBD值（5Hz刷新，快照仍按1Hz下发）
-static void updateMockValues(uint32_t now) {
-  if (!s_mockOn) {
-    return;
-  }
-  if (s_lastMockMs != 0 && now - s_lastMockMs < 200) {
-    return;
-  }
-  s_lastMockMs = now;
-  float t = (now - s_mockStartMs) / 1000.0f;
-  float rpm = 1200.0f + sinf(t * 0.9f) * 450.0f + sinf(t * 2.7f) * 60.0f;
-  if (rpm < 0.0f) {
-    rpm = 0.0f;
-  }
-  int spd = (int)(38.0f + sinf(t * 0.35f) * 22.0f + sinf(t * 0.9f) * 4.0f);
-  if (spd < 0) {
-    spd = 0;
-  }
-  int cool = (int)(42.0f + sinf(t * 0.12f) * 4.0f);
-  float volt = 13.15f + sinf(t * 0.5f) * 0.22f;
-  bleServiceSetRpm(rpm);
-  bleServiceSetSpeed((uint8_t)spd);
-  bleServiceSetCoolant(cool);
-  bleServiceSetVoltage(volt);
-}
-
 // 处理BLE回调置位的事件（在loop任务里做日志/文件/发送，避免压垮nimble_host栈）
 static void processBleEvents() {
   if (s_evtConnect) {
@@ -958,7 +914,6 @@ void bleServiceLoop() {
     }
   }
 
-  updateMockValues(millis());
   bmsDataTick(millis());
 
   // 1. 消费APP命令
@@ -970,7 +925,6 @@ void bleServiceLoop() {
   // 2. 消费断开复位请求：即使快速重连也不让旧会话状态残留到新会话
   if (s_disconnectReq) {
     s_disconnectReq = false;
-    s_subObd = false;
     s_subBms = false;
     s_sniffOn = false;
     frameRouterSetSniff(false, nullptr, 0, 0);
@@ -980,7 +934,7 @@ void bleServiceLoop() {
     s_histActive = false;
     s_histRemain = 0;
     s_histHasRec = false;
-    s_histSentG0 = false;
+    s_histGroup = 0;
     // 清命令重组缓冲与队列，避免上一会话残留命令在新会话被执行
     s_cmdLen = 0;
     s_cmdDepth = 0;
@@ -1004,7 +958,7 @@ void bleServiceLoop() {
   pumpHistSync();
 
   // 4. 1Hz车辆快照
-  if (!(s_subObd || s_subBms)) {
+  if (!s_subBms) {
     return;
   }
   if (!s_dataChr || s_dataChr.getSubscribedCount() == 0) {
@@ -1068,72 +1022,24 @@ void bleServiceLoop() {
 }
 
 void bleServicePrintStatus() {
-  Serial.printf("[STAT] connected=%d authorized=%d subObd=%d subBms=%d dataSubs=%u "
+  Serial.printf("[STAT] connected=%d authorized=%d subBms=%d dataSubs=%u "
                 "mock=%d mtu=%u snapshotQueued=%lu notifySkipped=%lu notifyFailed=%lu "
                 "notifyDropped=%lu\n",
-                s_connected ? 1 : 0, s_authorized ? 1 : 0, s_subObd ? 1 : 0, s_subBms ? 1 : 0,
+                s_connected ? 1 : 0, s_authorized ? 1 : 0, s_subBms ? 1 : 0,
                 s_dataChr ? (unsigned)s_dataChr.getSubscribedCount() : 0u, s_mockOn ? 1 : 0,
                 (unsigned)s_peerMtu, (unsigned long)s_snapshotQueued,
                 (unsigned long)s_notifySkipped, (unsigned long)s_notifyFailed,
                 (unsigned long)s_notifyDropped);
-  Serial.printf("[STAT] rpm=%.1f spd=%u cool=%d volt=%.2f\n", s_rpm, (unsigned)s_spd, s_cool,
-                s_volt);
-}
-
-bool bleServiceGetObd(ObdValues* out) {
-  if (!out) {
-    return false;
-  }
-  uint32_t now = millis();
-  out->rpmOk = fieldFresh(s_rpmValid, s_rpmMs, now);
-  out->rpm = s_rpm;
-  out->spdOk = fieldFresh(s_spdValid, s_spdMs, now);
-  out->spd = s_spd;
-  out->coolOk = fieldFresh(s_coolValid, s_coolMs, now);
-  out->cool = s_cool;
-  out->voltOk = fieldFresh(s_voltValid, s_voltMs, now);
-  out->volt = s_volt;
-  return out->rpmOk || out->spdOk || out->coolOk || out->voltOk;
-}
-
-void bleServiceSetRpm(float rpm) {
-  s_rpm = rpm;
-  s_rpmValid = true;
-  s_rpmMs = millis();
-}
-
-void bleServiceSetSpeed(uint8_t kmh) {
-  s_spd = kmh;
-  s_spdValid = true;
-  s_spdMs = millis();
-}
-
-void bleServiceSetCoolant(int coolant) {
-  s_cool = coolant;
-  s_coolValid = true;
-  s_coolMs = millis();
-}
-
-void bleServiceSetVoltage(float volt) {
-  s_volt = volt;
-  s_voltValid = true;
-  s_voltMs = millis();
+  Serial.printf("[STAT] adapter=%s\n", bmsAdapterId());
 }
 
 void bleServiceSetMock(bool on) {
   s_mockOn = on;
   bmsDataSetMock(on);
   if (on) {
-    s_mockStartMs = millis();
-    s_lastMockMs = 0;
     Serial.println("[MOCK] on");
     logStorePrintf("MOCK", "on");
   } else {
-    // 关闭后让模拟字段失效，避免残留假数据
-    s_rpmValid = false;
-    s_spdValid = false;
-    s_coolValid = false;
-    s_voltValid = false;
     Serial.println("[MOCK] off");
     logStorePrintf("MOCK", "off");
   }

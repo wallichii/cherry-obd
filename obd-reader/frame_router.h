@@ -7,7 +7,7 @@
 void frameRouterInit();
 
 // 从TWAI接收队列取帧并分发：
-// 1) 喂给OBD响应匹配 2) 串口原始帧限流打印 3) BLE嗅探过滤/限流转发
+// 1) BMS车型适配器解码缓存 2) 串口原始帧限流打印 3) BLE嗅探过滤/限流转发
 // waitMs>0 时若队列为空最多等待 waitMs 毫秒后再返回
 void frameRouterPump(uint32_t waitMs);
 

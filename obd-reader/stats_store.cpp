@@ -35,23 +35,46 @@ static FileEntry s_index[STATS_MAX_FILES + 4];
 static uint8_t s_indexN = 0;
 
 // ===== 区间累计器（每loop轮询，到周期取极值落盘后复位）=====
-static uint16_t s_fpsMax = 0;
-static bool s_accBms = false;
-// BMS各字段组独立累计（真实解码仅定稿组新鲜，未采到的组记录里保持0）
-static bool s_accSoc = false, s_accPackV = false, s_accCell = false, s_accTemp = false;
-static uint8_t s_accSocMin = 0, s_accSocMax = 0;
-static uint16_t s_accPackVMin = 0, s_accPackVMax = 0;
-static uint16_t s_accCellMin = 0, s_accCellMax = 0, s_accCellCount = 0;
-static int16_t s_accTempMin = 0, s_accTempMax = 0;
-static bool s_obdSeenRpm = false, s_obdSeenSpd = false, s_obdSeenCool = false, s_obdSeenVolt = false;
-static uint16_t s_accRpmMax = 0, s_accSpdMax = 0, s_accVoltMin = 0;
-static int8_t s_accCoolMax = 0;
+// BMS 各字段组独立累计（真实解码仅定稿组新鲜，未采到的组记录里保持0）
+struct BmsAcc {
+  bool soc, packV, cur, pwr, cell, temp, range, energy, v12, state;
+  uint16_t socMin, socMax;
+  uint16_t packVMin, packVMax;
+  int16_t curMax;
+  uint16_t pwrMax;
+  uint16_t cellMin, cellMax, vdiffMax, cellCount;
+  int16_t tempMin, tempMax, tempAvgMin, tempAvgMax;
+  uint16_t rangeMin, rangeMax;
+  uint16_t remainMin, remainMax;
+  uint8_t v12Min, v12Max;
+  uint8_t soh, probeCount;
+  bool charging;
+  // 周期能量积分（按 dt 累加）
+  float chgKwh, drvKwh, chgAh;
+  uint32_t chgMs;
+};
+static BmsAcc s_acc;
+static uint32_t s_lastAccMs = 0;  // 上次积分/累计时刻，用于 dt
+
+static bool bmsAccAny() {
+  return s_acc.soc || s_acc.packV || s_acc.cur || s_acc.pwr || s_acc.cell || s_acc.temp ||
+         s_acc.range || s_acc.energy || s_acc.v12 || s_acc.state;
+}
 
 static void resetAcc() {
-  s_fpsMax = 0;
-  s_accBms = false;
-  s_accSoc = s_accPackV = s_accCell = s_accTemp = false;
-  s_obdSeenRpm = s_obdSeenSpd = s_obdSeenCool = s_obdSeenVolt = false;
+  memset(&s_acc, 0, sizeof(s_acc));
+}
+
+// 首次采到某组时初始化极值，之后按需更新
+template <typename T>
+static void accMinMax(bool& seen, T& lo, T& hi, T v) {
+  if (!seen) {
+    lo = hi = v;
+    seen = true;
+    return;
+  }
+  if (v < lo) lo = v;
+  if (v > hi) hi = v;
 }
 
 // ===== 文件辅助 =====
@@ -191,8 +214,13 @@ static bool appendRecord(const StatsRecord* r) {
 
 // ===== 周期落盘 =====
 
+static uint16_t clampU16(float v) {
+  if (v <= 0.0f) return 0;
+  if (v >= 65535.0f) return 65535;
+  return (uint16_t)v;
+}
+
 static void writeRecord(uint32_t now, const CanBusStats& cs) {
-  uint32_t elapsedMs = now - s_lastWriteMs;
   uint32_t delta = cs.totalFrames - s_lastCanTotal;
 
   StatsRecord r;
@@ -203,59 +231,52 @@ static void writeRecord(uint32_t now, const CanBusStats& cs) {
   // APP下发过时间才有绝对时间戳（断电丢失，重连重发）
   time_t nowT = time(nullptr);
   r.epoch = (nowT >= (time_t)TIME_VALID_EPOCH) ? (uint32_t)nowT : 0;
-  r.canTotal = cs.totalFrames;
-  r.canFpsMax = s_fpsMax;
-  r.canFpsAvg =
-      (elapsedMs >= 1000 && delta > 0)
-          ? (uint16_t)((delta * 1000 / elapsedMs > 65535) ? 65535 : delta * 1000 / elapsedMs)
-          : 0;
-  r.canIds = cs.uniqueIds;
-  r.canExt = cs.extFrames;
-  twai_status_info_t info;
-  if (canBusGetStatusInfo(&info)) {
-    r.canRec = (uint16_t)info.rx_error_counter;
-    r.canTec = (uint16_t)info.tx_error_counter;
-  }
   if (delta > 0) {
+    r.flags |= 2;
+  }
+  // MOCK演示数据标记（bit2），APP/导出可据此区分真假数据
+  if (bleServiceMockEnabled()) {
     r.flags |= 4;
   }
-  // MOCK演示数据标记（bit3），APP/导出可据此区分真假数据
-  if (bleServiceMockEnabled()) {
-    r.flags |= 8;
-  }
-  if (s_accBms) {
+  if (bmsAccAny()) {
     r.flags |= 1;
-    if (s_accSoc) {
-      r.socMin = s_accSocMin;
-      r.socMax = s_accSocMax;
+    r.socMin = s_acc.socMin;
+    r.socMax = s_acc.socMax;
+    r.packVMin = s_acc.packVMin;
+    r.packVMax = s_acc.packVMax;
+    r.curMax = s_acc.curMax;
+    r.pwrMax = s_acc.pwrMax;
+    r.cellMin = s_acc.cellMin;
+    r.cellMax = s_acc.cellMax;
+    r.vdiffMax = s_acc.vdiffMax;
+    r.cellCount = s_acc.cellCount;
+    r.tempMin = s_acc.tempMin;
+    r.tempMax = s_acc.tempMax;
+    r.tempAvgMin = s_acc.tempAvgMin;
+    r.tempAvgMax = s_acc.tempAvgMax;
+    r.rangeMin = s_acc.rangeMin;
+    r.rangeMax = s_acc.rangeMax;
+    r.remainMin = s_acc.remainMin;
+    r.remainMax = s_acc.remainMax;
+    r.v12Min = s_acc.v12Min;
+    r.v12Max = s_acc.v12Max;
+    r.soh = s_acc.soh;
+    r.probeCount = s_acc.probeCount;
+    r.chgKwh = clampU16(s_acc.chgKwh * 1000.0f + 0.5f);
+    r.drvKwh = clampU16(s_acc.drvKwh * 1000.0f + 0.5f);
+    r.chgAh = clampU16(s_acc.chgAh * 100.0f + 0.5f);
+    uint32_t sec = s_acc.chgMs / 1000;
+    r.chgSec = (uint16_t)(sec > 60 ? 60 : sec);
+    if (s_acc.charging || s_acc.chgMs > 0) {
+      r.flags2 |= 1;
     }
-    if (s_accPackV) {
-      r.packVMin = s_accPackVMin;
-      r.packVMax = s_accPackVMax;
-    }
-    if (s_accCell) {
-      r.cellMin = s_accCellMin;
-      r.cellMax = s_accCellMax;
-      r.cellCount = s_accCellCount;
-    }
-    if (s_accTemp) {
-      r.tempMin = s_accTempMin;
-      r.tempMax = s_accTempMax;
-    }
-  }
-  if (s_obdSeenRpm || s_obdSeenSpd || s_obdSeenCool || s_obdSeenVolt) {
-    r.flags |= 2;
-    r.obdRpmMax = s_obdSeenRpm ? s_accRpmMax : 0;
-    r.obdSpdMax = s_obdSeenSpd ? s_accSpdMax : 0;
-    r.obdCoolMax = s_obdSeenCool ? s_accCoolMax : 0;
-    r.obdVoltMin = s_obdSeenVolt ? s_accVoltMin : 0;
   }
 
   s_lastWriteMs = now;
   s_lastCanTotal = cs.totalFrames;
   resetAcc();
 
-  // 整个周期无任何真实数据（停车/无总线，仅mock标记不算）不占存储
+  // 整个周期无任何真实数据（无BMS/无CAN且非mock）不占存储
   if ((r.flags & 0x7) == 0) {
     return;
   }
@@ -358,6 +379,7 @@ void statsStoreInit() {
 
   uint32_t now = millis();
   s_lastWriteMs = now;
+  s_lastAccMs = now;
   s_lastCanTotal = 0;
   resetAcc();
   s_ready = true;
@@ -378,84 +400,107 @@ void statsStoreTick(uint32_t now) {
     return;
   }
 
-  // CAN：窗口帧率峰值（frameRouterGetCanStats 内部按1s窗口刷新）
+  // CAN：本周期是否收到帧（帧率统计仍由 BLE can 消息实时上报）
   CanBusStats cs;
   frameRouterGetCanStats(&cs);
-  if (cs.fps > s_fpsMax) {
-    s_fpsMax = (uint16_t)((cs.fps > 65535) ? 65535 : cs.fps);
+
+  // 积分步长：限制单次 dt，避免阻塞/卡顿后一次性补出巨额能量
+  uint32_t dt = now - s_lastAccMs;
+  s_lastAccMs = now;
+  if (dt > 2000) {
+    dt = 2000;
   }
 
   // BMS：区间极值（按字段组独立累计）
   const BmsData* d = bmsDataGet();
   if (d && d->valid && (now - d->updatedMs) < BMS_VALUE_EXPIRE_MS) {
     if (bmsFieldFresh(d, BF_SOC, now)) {
-      uint8_t v = (uint8_t)((d->soc < 0) ? 0 : (d->soc > 100 ? 100 : d->soc + 0.5f));
-      if (!s_accSoc) {
-        s_accSocMin = s_accSocMax = v;
-        s_accSoc = true;
-      } else {
-        if (v < s_accSocMin) s_accSocMin = v;
-        if (v > s_accSocMax) s_accSocMax = v;
-      }
-      s_accBms = true;
+      float soc = (d->soc < 0) ? 0 : (d->soc > 100 ? 100 : d->soc);
+      accMinMax(s_acc.soc, s_acc.socMin, s_acc.socMax, (uint16_t)(soc * 100.0f + 0.5f));
     }
     if (bmsFieldFresh(d, BF_PACKV, now)) {
-      uint16_t v = (uint16_t)(d->packV * 100.0f + 0.5f);
-      if (!s_accPackV) {
-        s_accPackVMin = s_accPackVMax = v;
-        s_accPackV = true;
-      } else {
-        if (v < s_accPackVMin) s_accPackVMin = v;
-        if (v > s_accPackVMax) s_accPackVMax = v;
+      accMinMax(s_acc.packV, s_acc.packVMin, s_acc.packVMax, (uint16_t)(d->packV * 100.0f + 0.5f));
+    }
+    if (bmsFieldFresh(d, BF_CUR, now)) {
+      int16_t v = (int16_t)(d->cur * 10.0f + (d->cur >= 0 ? 0.5f : -0.5f));
+      if (!s_acc.cur || v > s_acc.curMax) {
+        s_acc.curMax = v;
+        s_acc.cur = true;
       }
-      s_accBms = true;
+    }
+    if (bmsFieldFresh(d, BF_PWR, now)) {
+      uint16_t v = (uint16_t)(d->powerKw * 100.0f + 0.5f);
+      if (!s_acc.pwr || v > s_acc.pwrMax) {
+        s_acc.pwrMax = v;
+        s_acc.pwr = true;
+      }
     }
     if (bmsFieldFresh(d, BF_CELL, now)) {
-      if (!s_accCell) {
-        s_accCellMin = s_accCellMax = d->vminMv;
-        s_accCell = true;
+      uint16_t vmin = (uint16_t)d->vminMv;
+      uint16_t vmax = (uint16_t)d->vmaxMv;
+      uint16_t vdiff = (uint16_t)d->vdiffMv;
+      if (!s_acc.cell) {
+        s_acc.cellMin = vmin;
+        s_acc.cellMax = vmax;
+        s_acc.vdiffMax = vdiff;
+        s_acc.cell = true;
       } else {
-        if (d->vminMv < s_accCellMin) s_accCellMin = d->vminMv;
-        if (d->vmaxMv > s_accCellMax) s_accCellMax = d->vmaxMv;
+        if (vmin < s_acc.cellMin) s_acc.cellMin = vmin;
+        if (vmax > s_acc.cellMax) s_acc.cellMax = vmax;
+        if (vdiff > s_acc.vdiffMax) s_acc.vdiffMax = vdiff;
       }
-      s_accCellCount = d->cellCount;
-      s_accBms = true;
+      s_acc.cellCount = (uint8_t)d->cellCount;
     }
     if (bmsFieldFresh(d, BF_TEMP, now)) {
       int16_t tMin = (int16_t)(d->tmin * 10.0f);
       int16_t tMax = (int16_t)(d->tmax * 10.0f);
-      if (!s_accTemp) {
-        s_accTempMin = tMin;
-        s_accTempMax = tMax;
-        s_accTemp = true;
+      int16_t tAvg = (int16_t)(d->tavg * 10.0f);
+      if (!s_acc.temp) {
+        s_acc.tempMin = tMin;
+        s_acc.tempMax = tMax;
+        s_acc.tempAvgMin = tAvg;
+        s_acc.tempAvgMax = tAvg;
+        s_acc.temp = true;
       } else {
-        if (tMin < s_accTempMin) s_accTempMin = tMin;
-        if (tMax > s_accTempMax) s_accTempMax = tMax;
+        if (tMin < s_acc.tempMin) s_acc.tempMin = tMin;
+        if (tMax > s_acc.tempMax) s_acc.tempMax = tMax;
+        if (tAvg < s_acc.tempAvgMin) s_acc.tempAvgMin = tAvg;
+        if (tAvg > s_acc.tempAvgMax) s_acc.tempAvgMax = tAvg;
       }
-      s_accBms = true;
+      s_acc.probeCount = d->tempProbes;
     }
-  }
-
-  // OBD：区间极值
-  ObdValues ov;
-  if (bleServiceGetObd(&ov)) {
-    if (ov.rpmOk) {
-      uint16_t v = (uint16_t)(ov.rpm + 0.5f);
-      if (!s_obdSeenRpm || v > s_accRpmMax) s_accRpmMax = v;
-      s_obdSeenRpm = true;
+    if (bmsFieldFresh(d, BF_RANGE, now)) {
+      accMinMax(s_acc.range, s_acc.rangeMin, s_acc.rangeMax, (uint16_t)(d->rangeKm * 10.0f + 0.5f));
     }
-    if (ov.spdOk) {
-      if (!s_obdSeenSpd || ov.spd > s_accSpdMax) s_accSpdMax = ov.spd;
-      s_obdSeenSpd = true;
+    if (bmsFieldFresh(d, BF_ENERGY, now)) {
+      accMinMax(s_acc.energy, s_acc.remainMin, s_acc.remainMax,
+                (uint16_t)(d->remainKwh * 10.0f + 0.5f));
     }
-    if (ov.coolOk) {
-      if (!s_obdSeenCool || ov.cool > s_accCoolMax) s_accCoolMax = (int8_t)ov.cool;
-      s_obdSeenCool = true;
+    if (bmsFieldFresh(d, BF_SOH, now)) {
+      s_acc.soh = (uint8_t)(d->soh + 0.5f);
     }
-    if (ov.voltOk) {
-      uint16_t v = (uint16_t)(ov.volt * 1000.0f + 0.5f);
-      if (!s_obdSeenVolt || v < s_accVoltMin) s_accVoltMin = v;
-      s_obdSeenVolt = true;
+    if (bmsFieldFresh(d, BF_V12, now)) {
+      accMinMax(s_acc.v12, s_acc.v12Min, s_acc.v12Max, (uint8_t)(d->v12 * 10.0f + 0.5f));
+    }
+    if (bmsFieldFresh(d, BF_STATE, now)) {
+      s_acc.state = true;
+      if (strcmp(d->state, "CHARGING") == 0) {
+        s_acc.charging = true;
+      }
+    }
+    // 能量积分：充电能量/安时 = 总压×充电电流×dt；驱动能量 = 0x403 功率×dt
+    bool chargingNow = bmsFieldFresh(d, BF_STATE, now) && strcmp(d->state, "CHARGING") == 0;
+    if (chargingNow && dt > 0) {
+      s_acc.chgMs += dt;
+      // 0x473 充电电流帧间隔较长（实测可达 30s+），充电期间沿用最近一次有效电流，避免判鲜窗口造成漏积分
+      if (bmsFieldFresh(d, BF_PACKV, now) && d->cur > 0) {
+        float w = d->packV * d->cur;
+        s_acc.chgKwh += w * (float)dt / 3.6e9f;  // W·ms → kWh
+        s_acc.chgAh += d->cur * (float)dt / 3.6e6f;  // A·ms → Ah
+      }
+    }
+    if (!chargingNow && dt > 0 && bmsFieldFresh(d, BF_PWR, now) && d->powerKw > 0) {
+      s_acc.drvKwh += d->powerKw * (float)dt / 3.6e6f;  // kW·ms → kWh
     }
   }
 
