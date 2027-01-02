@@ -27,8 +27,9 @@ arduino-cli upload -p /dev/cu.usbmodemXXXX --fqbn esp32:esp32:esp32s3 ./obd-read
 # —— 小程序 JS ——
 # 语法检查（无 node，用 bun）
 bun build --target=browser --outdir=/tmp/chk <file.js>
-# 测试（见 §8；测试脚本是会话产物，位于 /tmp，可能需要重建）
-bun /tmp/test_<name>.js
+# 测试（已入库，见 §8）
+bun tests/run.js        # 运行 tests/ 下全部 test_*.js
+bun tests/test_v2.js    # 运行单个测试
 ```
 
 无 lint/pre-commit/CI。**每次改固件必须编译通过后再汇报；改小程序 JS 必须过语法检查 + 相关测试。**
@@ -166,22 +167,19 @@ bun /tmp/test_<name>.js
 
 ## 8. 测试
 
-测试脚本为开发会话产物，位于 `/tmp/test_*.js`（**不在仓库内，重开会话可能丢失**）。重建要点：mock `global.wx` 必须在 require 目标模块**之前**注入（`ble.js` 顶层会读 storage）；页面测试用 `global.Page = d => { global.__lastPage = d; return d }` 捕获定义；behavior 测试需 `global.Behavior = d => d` 并手动混入 methods（微信框架会混入，页面同名方法优先）。
+测试脚本已入库在 `tests/`，用 `bun tests/run.js` 一键运行全部（每个 `test_*.js` 独立进程）。编写要点：mock `global.wx` 必须在 require 目标模块**之前**注入（`ble.js` 顶层会读 storage）；页面测试用 `global.Page = d => { global.__lastPage = d; return d }` 捕获定义；behavior 测试需 `global.Behavior = d => d` 并手动混入 methods（微信框架会混入，页面同名方法优先）；脚本用 `__dirname` 定位 `../wechat-miniprogram`，不要写死绝对路径。
 
 | 脚本 | 覆盖 |
 |---|---|
-| `test_v2.js` | 协议 2.2：protocol 合并、bms-model 模型/历史摘要/会话/压差分箱、bms-view 展示、自定义备份互逆、BLE 历史 g0/g1/g2 合并 |
-| `test_refactor.js` | formatSnapshot 全集/同义 key、conn-bar 生命周期、两页接入、重复代码断言（按旧 format 接口，需按新契约重写） |
-| `test_hist.js` | BLE 历史同步状态机（首次全量/增量/缺口/断开收尾/轮转自愈） |
-| `test_histcard.js` | 电池页历史卡片按字段回溯 |
-| `test_import.js` | 自定义备份导出↔解析互逆、合并/水位 |
-| `test_oss.js` / `test_multicloud.js` | V1 签名示例、SHA256/V4/q-sign 与 Python `hmac/hashlib` 逐字节对照、URL 构造、配置兼容 |
+| `tests/test_v2.js` | 协议 2.2：protocol 合并、bms-model 模型/历史摘要/会话/压差分箱、bms-view 展示、自定义备份互逆与格式校验、BLE 历史 g0/g1/g2 合并 |
+| `tests/test_oss.js` | SHA1/HMAC-SHA1/Base64 向量、OSS V1 签名示例、配置读写与对象键 |
+| `tests/test_multicloud.js` + `multicloud_expect.json` | SHA256/V4/q-sign 与 Python `hmac/hashlib` 逐字节对照、URL 构造、配置兼容 |
 
 固件无单元测试，**编译通过是最低门槛**；行为验证靠真机（mock 模式 `mock 1` 无需接车即可联调全链路）。
 
 ## 9. 已知遗留与坑
 
-- **review 遗留（未修）**：固件 `snprintf` 累加无 clamp（当前值域不可达）、`millis()` 49.7 天回绕（车上靠断电覆盖）、StatsRecord 无版本字段；小程序 `cell-stat` 样式两页仍重复、测试未入库、`settings` 表单 schema 未做、`ble.js` 历史状态机与 storage 适配未拆分
+- **review 遗留（未修）**：固件 `snprintf` 累加无 clamp（当前值域不可达）、`millis()` 49.7 天回绕（车上靠断电覆盖）、StatsRecord 无版本字段；小程序 `cell-stat` 样式两页仍重复、`settings` 表单 schema 未做、`ble.js` 历史状态机与 storage 适配未拆分；旧 CSV/旧协议测试已废弃，测试已入库 `tests/`
 - **设备端日志/统计的时钟**：epoch 仅在 APP 连接下发后有效；分析用 `bootId+uptime` 对时
 - **车上存在内部诊断会话**（`0x7E2`→`0x7EA` 读 VIN、`0x706`→`0x716` 短 DID）：我们主动向 706/716 发 UDS 无响应，只能被动嗅探（串口 `diag` 命令放行 0x700~0x7FF 免限流）
 - **串口命令解析**在 `device_identity.cpp`，单行缓冲 64 字节；`uds` 等待响应时会直接 `canReceive`，这段时间原始帧统计/sniff 会短暂停流

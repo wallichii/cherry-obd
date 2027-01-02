@@ -104,6 +104,7 @@ cherry-obd/
 │   ├── bms.html           BMS 嗅探：帧统计、原始帧与定稿字段解码面板
 │   ├── bind.html          绑定码读取与标签打印
 │   └── log.html           运行日志拉取/过滤/导出
+├── tests/                 小程序测试（bun tests/run.js 一键运行）
 └── docs/                设计稿、芯片手册与 BMS 抓包归档（captures/）
 ```
 
@@ -150,10 +151,11 @@ cd debug && python3 -m http.server 8000
 # 小程序 JS 语法检查
 bun build --target=browser --outdir=/tmp/chk wechat-miniprogram/utils/ble.js
 
-# 单元/集成测试（bun 运行，测试脚本见 AGENT.md「测试」一节）
-bun /tmp/test_v2.js         # 协议2.2：模型/展示/自定义备份/BLE 历史三组
-bun /tmp/test_hist.js       # BLE 历史同步状态机
-bun /tmp/test_multicloud.js # 多云签名与 Python 标准库交叉验证
+# 单元/集成测试（bun 运行，脚本位于 tests/）
+bun tests/run.js            # 运行全部测试
+bun tests/test_v2.js        # 协议2.2：模型/展示/自定义备份/BLE 历史三组
+bun tests/test_oss.js       # OSS 签名向量/配置/对象键
+bun tests/test_multicloud.js # 多云签名与 Python 标准库交叉验证
 ```
 
 代码约定（详见 AGENT.md）：中文注释；固件禁用 `String`/大静态缓冲（目标量产 ESP32-WROOM 520KB）；数据流收敛在 loop 单任务，跨任务只经 FreeRTOS 队列；小程序数据层 `utils/bms-model.js` 与展示层 `utils/bms-view.js` 分离，连接条复用 `behaviors/conn-bar.js`。
@@ -180,4 +182,4 @@ bun /tmp/test_multicloud.js # 多云签名与 Python 标准库交叉验证
 - 历史统计在设备端约 12.8 天滚动；更早数据需提前导出备份/OSS
 - 小程序本地缓存 500 条，清微信缓存后可从设备重新全量同步
 - OSS 的 AK/SK 明文存于本机 storage（无后端约束下的取舍），建议子账号最小权限
-- 单元测试脚本为开发会话产物（`/tmp/test_*.js`），未入库，重建方式见 AGENT.md
+- 测试脚本已入库 `tests/`（`bun tests/run.js`），旧 CSV/旧协议测试已废弃

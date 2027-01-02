@@ -1,0 +1,28 @@
+{
+ "s3_put": {
+  "Authorization": "AWS4-HMAC-SHA256 Credential=AK/20260130/us-east-1/s3/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, Signature=8ff2d2fbd0158cfbe42ecda03971721b710c1136c542917f2bdcfdf3d4f7874b",
+  "x-amz-date": "20260130T120000Z",
+  "x-amz-content-sha256": "f7626dcb23bbdf3a84360bbd2d5b9afb43d9a1e09c29aa53c386ac6d89b1e45e"
+ },
+ "s3_list": {
+  "Authorization": "AWS4-HMAC-SHA256 Credential=AK/20260130/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=f7937d15eccd04e878104cd74f60c55bbe93f1856ac0b8f0e63d590be7cfe940",
+  "x-amz-date": "20260130T120000Z",
+  "x-amz-content-sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "obs_put": {
+  "Authorization": "AWS4-HMAC-SHA256 Credential=AK/20260130/cn-north-4/obs/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, Signature=ad38e828f003948b8d1d0e5409895856d5661219fab4b5e5679f933fc73afd89",
+  "x-amz-date": "20260130T120000Z",
+  "x-amz-content-sha256": "999a997749ce7e62bf7d6d6303dbd64068043c35d9738435656027dde9bdc153"
+ },
+ "cos_put": {
+  "Authorization": "q-sign-algorithm=sha1&q-ak=AK&q-sign-time=1769774400;1769778000&q-signature=b622d3170cd5fc40d19837a0a633dc3c29b88ebd&q-header-list=content-type&host&q-url-param-list=",
+  "x-cos-request-id": ""
+ },
+ "sha256": {
+  "": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "abc": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3",
+  "中文测试消息🙂": "c6e04537ca8d8f845b12272c916a1f1d48f5e07516ea6ec77f50e46c3de55157"
+ },
+ "v1_oss": "usMdpITNuPwBrGaxTeuQDyVljDs="
+}
