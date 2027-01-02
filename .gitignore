@@ -1,3 +1,13 @@
 .DS_Store
 .trae-html-share-packages/
 wechat-miniprogram/project.private.config.json
+
+# 禁止提交的密钥/凭据类文件
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
