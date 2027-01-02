@@ -1,5 +1,5 @@
 const ble = require('../../utils/ble.js')
-const format = require('../../utils/format.js')
+const view = require('../../utils/bms-view.js')
 
 function getPlatformLabel() {
   try {
@@ -134,7 +134,7 @@ Page({
       } else if (d.rssi === null || d.rssi === undefined) {
         metaText = '上次设备 · 未在扫描结果中'
       } else {
-        metaText = format.signalLevel(d.rssi) + ' · ' + d.rssi + ' dBm'
+        metaText = view.signalLevel(d.rssi) + ' · ' + d.rssi + ' dBm'
       }
       return {
         deviceId: d.deviceId,

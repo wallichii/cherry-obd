@@ -1,9 +1,9 @@
-// 连接状态条 behavior：订阅 ble 事件、1s 倒计时刷新、点击跳设备页
+// 连接状态条 behavior：订阅 ble 事件、1s 倒计时刷新、点击跳设备页（非 tab 子页）
 // 页面接入后只需保留 wxml 的 conn-bar 结构与自己的 applySnapshot，
 // 生命周期（attached=onLoad、detached=onUnload、pageLifetimes.show/hide）
 // 与页面自身的 onLoad/onUnload/onShow/onHide 并存互不冲突。
 const ble = require('../utils/ble.js')
-const format = require('../utils/format.js')
+const view = require('../utils/bms-view.js')
 
 module.exports = Behavior({
   lifetimes: {
@@ -40,7 +40,7 @@ module.exports = Behavior({
 
   methods: {
     refreshLink() {
-      const info = format.describeLink(ble.getState(), ble.getSnapshot(), Date.now())
+      const info = view.describeLink(ble.getState(), ble.getSnapshot(), Date.now())
       this._connClickable = info.clickable
       this.setData({
         dotClass: info.dotClass,
@@ -64,11 +64,11 @@ module.exports = Behavior({
 
     onConnBarTap() {
       if (this._connClickable) {
-        wx.switchTab({ url: '/pages/device/device' })
+        wx.navigateTo({ url: '/pages/device/device' })
       }
     },
 
-    // 默认空实现：页面覆写为 setData(format.formatSnapshot(snap))
+    // 默认空实现：页面覆写为 setData(view.formatSnapshot(snap))
     applySnapshot() {}
   }
 })

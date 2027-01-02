@@ -72,8 +72,8 @@
     <text class="tip-line">· 需在小程序后台把云端域名加入 request 合法域名（开发期可勾选“不校验合法域名”）</text>
     <text class="tip-line">· AK/SK 明文存在本机小程序存储，仅限个人使用</text>
     <text class="tip-line">· 建议用子账号：目标 Bucket 的写入 + 列表 + 读取权限，不要用主账号 AK</text>
-    <text class="tip-line">· 上传对象：{前缀}/{设备名}/cherry-obd-stats-时间.csv</text>
-    <text class="tip-line">· 导出的 CSV 可在「历史统计 → 导入」恢复（聊天文件/剪贴板/云端下载三个来源）</text>
+    <text class="tip-line">· 上传对象：{前缀}/{设备名}/cherry-obd-backup-时间.cob</text>
+    <text class="tip-line">· 备份为仅本小程序可读的 .cob 自定义格式，可在「我的 → 数据备份 → 导入备份」恢复（聊天文件/剪贴板/云端下载三个来源）</text>
     <text class="tip-line">· Endpoint 不含 bucket 与 https://，按提示填 region 域名即可</text>
   </view>
 </view>

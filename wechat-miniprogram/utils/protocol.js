@@ -1,4 +1,4 @@
-// Cherry OBD BLE 协议常量与消息处理
+// Cherry OBD BLE 协议常量与消息处理（协议 2.2：仅 BMS 数据 + 字段来源标注 + 能量积分）
 // 固件 GATT 服务：a1b20001-c3d4-4e5f-8a6b-7c8d9e0f1a2b
 // Cmd(写) / Data(通知) / Status(读+通知) 仅第一段末位不同
 
@@ -12,14 +12,20 @@ const DEVICE_PREFIX = 'CherryOBD-'
 
 // 协议版本（语义化 x.y.z）：x 不兼容变更，y 新增字段/命令，z 修复
 // 与固件 config.h 的 PROTO_VERSION 保持一致；仅要求主版本 x 相同
-const PROTO_VERSION = '1.4.0'
-const PROTO_VERSION_MAJOR = 1
+const PROTO_VERSION = '2.2.0'
+const PROTO_VERSION_MAJOR = 2
 
 // 时间有效性下限（2020-01-01 UTC），早于此视为设备时间未设置
 const TIME_VALID_EPOCH = 1577836800
 
-// 当前快照中支持的字段
-const OBD_KEYS = ['rpm', 'spd', 'cool', 'volt']
+// 历史记录 flags 位定义（与固件 stats_store.cpp writeRecord 一致）
+// bit0=BMS有效 bit1=本周期有CAN帧 bit2=MOCK
+const FL = {
+  BMS: 1,
+  CAN: 2,
+  MOCK: 4
+}
+
 // BMS 汇总数值字段（单位：SOC/SOH %，电量 kWh，电压 V，电流 A，功率 kW，续航/里程 km，
 // 单体电压 mV，温度 ℃）
 const BMS_NUM_KEYS = [
@@ -31,11 +37,11 @@ const BMS_NUM_KEYS = [
 // last 最后一帧距今毫秒（-1 表示未收到过），uptime 运行秒数
 const CAN_NUM_KEYS = ['fps', 'total', 'ids', 'rec', 'tec', 'ext', 'last', 'uptime']
 
-// 订阅命令：开启 OBD 与 BMS 推送
-const CMD_SUB = '{"c":"sub","obd":1,"bms":1}'
+// 订阅命令：开启 BMS 推送（协议 2.0 起仅 BMS）
+const CMD_SUB = '{"c":"sub","bms":1}'
 
 // 历史统计同步命令：from=本机已同步到的序号（0=全量），n=单次最多回传条数
-// 设备回传 {"t":"hh",...} 头 + n条 {"t":"h",...}（g0/g1两包）+ {"t":"hd"} 结束
+// 设备回传 {"t":"hh",...} 头 + n条 {"t":"h",...}（g0/g1/g2三包）+ {"t":"hd"} 结束
 function buildHistCmd(from, n) {
   return JSON.stringify({
     c: 'hist',
@@ -109,31 +115,48 @@ function parseCan(raw) {
   return Object.keys(out).length ? out : null
 }
 
+// 字段来源标注：{t:'meta',d:{key:'r'|'c:公式'}} → {key:{calc:bool, formula}}
+// r=直接采集，c:后为设备端给出的计算公式（中文文本，APP 仅展示）
+function parseMeta(raw) {
+  const out = {}
+  const d = raw && raw.d
+  if (!d || typeof d !== 'object') return out
+  Object.keys(d).forEach(function (key) {
+    const v = d[key]
+    if (typeof v !== 'string') return
+    if (v === 'r') {
+      out[key] = { calc: false, formula: '' }
+    } else if (v.indexOf('c:') === 0) {
+      out[key] = { calc: true, formula: v.slice(2) }
+    }
+  })
+  return out
+}
+
 function emptySnapshot() {
-  return { fields: {}, bms: null, cells: [], temps: [], can: null, ms: 0, recvAt: 0 }
+  return { bms: null, cells: [], temps: [], can: null, meta: {}, ms: 0, recvAt: 0 }
 }
 
 // 合并消息到快照：
-// m  -> OBD字段 + BMS汇总（未出现的字段视为过期并移除）
+// m  -> 1Hz 心跳（ms 为设备运行毫秒，兼容旧格式中直接携带的 bms）
+// bs -> BMS 汇总分组（g=0/1/2，按 g 合并，g=0 或 clear 重置）
 // c  -> 单体电压分片 {t:'c', o:起始编号, v:[...mV]}，v为空表示清空
 // tp -> 温度分片 {t:'tp', o:起始探头号, v:[...℃]}，v为空表示清空
 // can-> CAN状态 {t:'can', ...}
 function applySnapshot(prev, msg, recvAt) {
   const base = prev
     ? Object.assign({}, prev, {
-        fields: prev.fields || {},
         cells: prev.cells || [],
         temps: prev.temps || [],
         bms: prev.bms || null,
-        can: prev.can || null
+        can: prev.can || null,
+        meta: prev.meta || {}
       })
     : emptySnapshot()
   if (!msg || typeof msg !== 'object') return base
 
   if (msg.t === 'm') {
-    const obd = msg.obd || {}
-    base.fields = pickNums(obd, OBD_KEYS)
-    // 兼容 m 中直接携带 bms（旧格式）；当前固件通过 bs 分组消息下发
+    // 兼容旧格式：m 中直接携带 bms
     if (Object.prototype.hasOwnProperty.call(msg, 'bms')) {
       base.bms = parseBms(msg.bms)
     }
@@ -191,6 +214,11 @@ function applySnapshot(prev, msg, recvAt) {
     return base
   }
 
+  if (msg.t === 'meta') {
+    base.meta = Object.assign({}, base.meta || {}, parseMeta(msg))
+    return base
+  }
+
   return base
 }
 
@@ -202,7 +230,7 @@ module.exports = {
   DEVICE_PREFIX: DEVICE_PREFIX,
   PROTO_VERSION: PROTO_VERSION,
   PROTO_VERSION_MAJOR: PROTO_VERSION_MAJOR,
-  OBD_KEYS: OBD_KEYS,
+  FL: FL,
   BMS_NUM_KEYS: BMS_NUM_KEYS,
   CAN_NUM_KEYS: CAN_NUM_KEYS,
   CMD_SUB: CMD_SUB,
@@ -211,6 +239,7 @@ module.exports = {
   buildHistCmd: buildHistCmd,
   buildTimeCmd: buildTimeCmd,
   parseMessage: parseMessage,
+  parseMeta: parseMeta,
   isProtocolCompatible: isProtocolCompatible,
   applySnapshot: applySnapshot
 }

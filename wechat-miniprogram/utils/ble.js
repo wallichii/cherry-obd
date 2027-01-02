@@ -15,8 +15,8 @@ const PAIR_RETRY_DELAY_MS = 1000
 // 历史统计同步：本地缓存上限、单次回传上限、超时收尾
 const HIST_STORAGE_KEY = 'cherry_obd_stats'
 const HIST_SEQ_KEY = 'cherry_obd_stats_seq'
-// 历史记录 flags 的 Mock 演示标记（与固件 writeRecord bit3 一致），一律不落库
-const FL_MOCK = 8
+// 历史记录 flags 的 Mock 演示标记（与固件 writeRecord 一致），一律不落库
+const FL_MOCK = protocol.FL.MOCK
 const HIST_MAX_RECORDS = 500
 const HIST_SYNC_MAX = 200
 const HIST_TIMEOUT_MS = 15000
@@ -268,7 +268,9 @@ function onHistHeader(msg) {
   histSync = {
     expect: expect,
     got: 0,
+    added: 0,
     partial: null,
+    partialGroups: 0, // 已收到的组位图：bit0=g0 bit1=g1
     // from>0 时设备保证 seq 连续等于 from+1；from=0 时以首条记录序号为起点
     nextSeq: histFrom > 0 ? histFrom + 1 : null,
     lastContig: null,
@@ -278,19 +280,38 @@ function onHistHeader(msg) {
 
 function onHistRecord(msg) {
   if (!histSync) return
+  const p = histSync.partial
   if (msg.g === 0) {
+    // g0=元数据（序号/开机/运行秒/epoch/flags），作为本条记录合并起点
     histSync.partial = Object.assign({ i: msg.i, b: msg.b, u: msg.u, e: msg.e }, msg.d || {})
+    histSync.partialGroups = 1
     return
   }
-  if (msg.g !== 1) return
-  const p = histSync.partial
-  // g1必须紧跟同序号的g0，否则视为丢包丢弃（缺口由下次同步补齐）
+  // g1/g2 必须紧跟同序号的 g0，且 g1 必须已收到，否则视为丢包丢弃（缺口由下次同步补齐）
   if (!p || p.i !== msg.i) {
     histSync.partial = null
+    histSync.partialGroups = 0
+    return
+  }
+  if (msg.g === 1) {
+    if (!(histSync.partialGroups & 1)) {
+      histSync.partial = null
+      histSync.partialGroups = 0
+      return
+    }
+    Object.assign(p, msg.d || {})
+    histSync.partialGroups |= 2
+    return
+  }
+  if (msg.g !== 2) return
+  if (!(histSync.partialGroups & 2)) {
+    histSync.partial = null
+    histSync.partialGroups = 0
     return
   }
   const rec = Object.assign(p, msg.d || {})
   histSync.partial = null
+  histSync.partialGroups = 0
   if (histSync.nextSeq === null) {
     histSync.nextSeq = rec.i
   } else if (histSync.got === 0 && rec.i > histSync.nextSeq) {
@@ -303,7 +324,10 @@ function onHistRecord(msg) {
   }
   rec.w = histWallTime(rec)
   // Mock 记录不入缓存，但连续水位照常推进（设备端不会重发）
-  if (!(rec.fl & FL_MOCK)) statsCache.push(rec)
+  if (!(rec.fl & FL_MOCK)) {
+    statsCache.push(rec)
+    histSync.added++
+  }
   histSync.got++
   if (histSync.got >= histSync.expect) finishHistSync(false)
 }
@@ -311,7 +335,7 @@ function onHistRecord(msg) {
 function finishHistSync(timeout) {
   if (!histSync) return
   clearTimeout(histSync.timer)
-  const added = histSync.got
+  const added = histSync.added
   const lastContig = histSync.lastContig
   histSync = null
   finalizeStats()
@@ -320,8 +344,8 @@ function finishHistSync(timeout) {
   emit('stats', { count: statsCache.length, added: added, timeout: !!timeout })
 }
 
-// 导入外部 CSV 恢复记录（换机/清缓存后用导出文件回填）
-// records: parseStatsCsv 的结果；合并去重后持久化，水位只前进不后退
+// 导入外部备份恢复记录（换机/清缓存后用 .cob 备份回填）
+// records: parseBackup 的结果；合并去重后持久化，水位只前进不后退
 // resolve 语义：返回 { added, total }
 function importStats(records) {
   const before = statsCache.length
@@ -646,7 +670,7 @@ async function connectAndSetup(id) {
     state: true
   }), '启用状态通知')
 
-  // 开启 OBD/BMS 推送（Cmd 特征要求已鉴权配对）
+  // 开启 BMS 推送（Cmd 特征要求已鉴权配对）
   await waitAuth(id, () => writeCommand(protocol.CMD_SUB), '配对鉴权')
 
   lastDevice = {
@@ -804,6 +828,12 @@ function handleMessage(msg) {
   } else if (msg.t === 'bs' || msg.t === 'c' || msg.t === 'tp' || msg.t === 'can') {
     // 明细先到、汇总m最后到，统一在m时刷新页面
     snapshot = protocol.applySnapshot(snapshot, msg, Date.now())
+  } else if (msg.t === 'meta') {
+    // 字段来源标注（直接采集/计算+公式）：合并进快照；已有数据时立即刷新标识，
+    // 尚无数据时等首个 m 快照一起触发，避免误报“数据延迟”
+    const hadData = !!(snapshot && snapshot.recvAt)
+    snapshot = protocol.applySnapshot(snapshot, msg, Date.now())
+    if (hadData) emit('snapshot', snapshot)
   } else if (msg.t === 'hh') {
     onHistHeader(msg)
   } else if (msg.t === 'h') {

@@ -11,74 +11,61 @@
     </view>
   </view>
 
-  <!-- 电池概况 -->
-  <view class="card pack-card battery-hero">
-    <view class="soc-ring {{charging ? 'charging' : ''}} {{onWater ? 'on-water' : ''}} {{socLevelClass}}">
-      <view class="soc-ring-box">
-        <view wx:if="{{socHasWater}}" class="soc-water-body" style="{{socWaterStyle}}"></view>
-        <view wx:if="{{charging && socHasWater}}" class="soc-wave-wrap" style="{{socWaveStyle}}">
-          <view class="soc-wave soc-wave-a"></view>
-          <view class="soc-wave soc-wave-b"></view>
-        </view>
-        <view class="soc-ring-gloss"></view>
-      </view>
-      <view class="soc-center">
-        <view class="soc-readout">
-          <text class="soc-num">{{socText}}</text>
-          <text wx:if="{{socText !== '--'}}" class="soc-pct">%</text>
-        </view>
-      </view>
-      <view class="soc-label {{charging ? 'charging' : ''}}">
-        <view wx:if="{{charging}}" class="bolt-ico label-bolt"></view>
-        <text>{{charging ? '充电中 · SOC' : 'SOC'}}</text>
-      </view>
-    </view>
-    <view class="pack-stats">
-      <view class="stat-row">
-        <text>总电压</text>
-        <view class="stat-val">{{packVoltText}} <text class="stat-unit">V</text></view>
-      </view>
-      <view class="stat-row">
-        <text>总电流</text>
-        <view class="stat-val">{{packCurText}} <text class="stat-unit">A</text></view>
-      </view>
-      <view class="status-line">
-        <view class="{{bmsStatusDot}}"></view>
-        <text>{{bmsStatusText}}</text>
-      </view>
-    </view>
-  </view>
-
-  <!-- 电池信息 -->
-  <view class="section-label">
+  <!-- 分块 1：电池信息 -->
+  <view class="section-label first" bindtap="onToggle" data-k="Info">
     <text>电池信息</text>
-    <text class="section-note">BMS</text>
+    <view class="section-right">
+      <text class="section-note">BMS</text>
+      <text class="section-toggle">{{openInfo ? '收起' : '展开'}}</text>
+    </view>
   </view>
-  <view class="card kv-card">
+  <view wx:if="{{openInfo}}" class="card kv-card">
+    <view class="status-line">
+      <view class="{{bmsStatusDot}}"></view>
+      <text>{{bmsStatusText}}</text>
+    </view>
     <view class="kv-grid">
       <view class="kv-item">
-        <text class="kv-label">剩余电量</text>
-        <view class="kv-val">{{bmsRemainText}} <text class="kv-unit">kWh</text></view>
+        <text class="kv-label">SOC</text>
+        <view class="kv-val">{{socText}} <text class="kv-unit">%</text></view>
       </view>
       <view class="kv-item">
-        <text class="kv-label">总电量</text>
-        <view class="kv-val">{{bmsTotalText}} <text class="kv-unit">kWh</text></view>
+        <text class="kv-label">总电压</text>
+        <view class="kv-val">{{packVoltText}} <text class="kv-unit">V</text></view>
       </view>
       <view class="kv-item">
-        <text class="kv-label">母线电压</text>
-        <view class="kv-val">{{bmsBusVoltText}} <text class="kv-unit">V</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">单体求和</text>
-        <view class="kv-val">{{bmsSumVoltText}} <text class="kv-unit">V</text></view>
+        <text class="kv-label">总电流</text>
+        <view class="kv-val">{{packCurText}} <text class="kv-unit">A</text></view>
       </view>
       <view class="kv-item">
         <text class="kv-label">实时功率</text>
         <view class="kv-val">{{bmsPowerText}} <text class="kv-unit">kW</text></view>
       </view>
       <view class="kv-item">
+        <text class="kv-label">母线电压</text>
+        <view class="kv-val">{{bmsBusVoltText}} <text class="kv-unit">V</text></view>
+      </view>
+      <view class="kv-item">
+        <view class="kv-label-row">
+          <text class="kv-label">单体求和</text>
+          <text wx:if="{{calc.sum_v}}" class="calc-tag" catchtap="onCalcTap" data-label="单体求和" data-formula="{{formulas.sum_v}}">算</text>
+        </view>
+        <view class="kv-val">{{bmsSumVoltText}} <text class="kv-unit">V</text></view>
+      </view>
+      <view class="kv-item">
         <text class="kv-label">电池组功率</text>
         <view class="kv-val">{{bmsPackPowerText}} <text class="kv-unit">kW</text></view>
+      </view>
+      <view class="kv-item">
+        <view class="kv-label-row">
+          <text class="kv-label">剩余电量</text>
+          <text wx:if="{{calc.remain}}" class="calc-tag" catchtap="onCalcTap" data-label="剩余电量" data-formula="{{formulas.remain}}">算</text>
+        </view>
+        <view class="kv-val">{{bmsRemainText}} <text class="kv-unit">kWh</text></view>
+      </view>
+      <view class="kv-item">
+        <text class="kv-label">总电量</text>
+        <view class="kv-val">{{bmsTotalText}} <text class="kv-unit">kWh</text></view>
       </view>
       <view class="kv-item">
         <text class="kv-label">续航</text>
@@ -97,68 +84,118 @@
         <view class="kv-val">{{tripText}} <text class="kv-unit">km</text></view>
       </view>
       <view class="kv-item">
-        <text class="kv-label">百公里电耗</text>
+        <view class="kv-label-row">
+          <text class="kv-label">百公里电耗</text>
+          <text wx:if="{{calc.cons}}" class="calc-tag" catchtap="onCalcTap" data-label="百公里电耗" data-formula="{{formulas.cons}}">算</text>
+        </view>
         <view class="kv-val">{{consText}} <text class="kv-unit">kWh/100km</text></view>
       </view>
       <view class="kv-item">
-        <text class="kv-label">上电状态 / 休眠</text>
+        <view class="kv-label-row">
+          <text class="kv-label">上电状态 / 休眠</text>
+          <text wx:if="{{calc.state}}" class="calc-tag" catchtap="onCalcTap" data-label="上电状态" data-formula="{{formulas.state}}">算</text>
+        </view>
         <view class="kv-val">{{stateText}} / {{sleepText}}</view>
+      </view>
+      <view class="kv-item">
+        <view class="kv-label-row">
+          <text class="kv-label">已装电芯</text>
+          <text wx:if="{{calc.cells}}" class="calc-tag" catchtap="onCalcTap" data-label="已装电芯" data-formula="{{formulas.cells}}">算</text>
+        </view>
+        <view class="kv-val">{{cellCountText}}</view>
+      </view>
+      <view class="kv-item">
+        <view class="kv-label-row">
+          <text class="kv-label">温度探头</text>
+          <text wx:if="{{calc.probes}}" class="calc-tag" catchtap="onCalcTap" data-label="温度探头" data-formula="{{formulas.probes}}">算</text>
+        </view>
+        <view class="kv-val">{{probeCountText}} <text class="kv-unit">路</text></view>
       </view>
     </view>
   </view>
 
-  <!-- 单体电压 -->
-  <view class="section-label">
+  <!-- 分块 2：单体电压 -->
+  <view class="section-label" bindtap="onToggle" data-k="Cells">
     <text>单体电压</text>
-    <text class="section-note">{{cellCountText}} · 单位 mV</text>
-  </view>
-  <view class="cell-stats battery-cell-stats">
-    <view class="cell-stat">
-      <text class="cell-stat-label">最高</text>
-      <text class="cell-stat-val hot">{{cellMaxText}} mV</text>
-    </view>
-    <view class="cell-stat">
-      <text class="cell-stat-label">最低</text>
-      <text class="cell-stat-val low">{{cellMinText}} mV</text>
-    </view>
-    <view class="cell-stat">
-      <text class="cell-stat-label">压差</text>
-      <text class="cell-stat-val accent">{{cellDiffText}} mV</text>
+    <view class="section-right">
+      <text class="section-note">{{cellCountText}} · 单位 mV</text>
+      <text class="section-toggle">{{openCells ? '收起' : '展开'}}</text>
     </view>
   </view>
+  <block wx:if="{{openCells}}">
   <view class="card cells-card">
+    <view class="cell-stats battery-cell-stats">
+      <view class="cell-stat">
+        <view class="cell-stat-label-row">
+          <text class="cell-stat-label">最高</text>
+          <text wx:if="{{calc.vmax}}" class="calc-tag" catchtap="onCalcTap" data-label="最高单体" data-formula="{{formulas.vmax}}">算</text>
+        </view>
+        <text class="cell-stat-val hot">{{cellMaxText}} mV</text>
+      </view>
+      <view class="cell-stat">
+        <view class="cell-stat-label-row">
+          <text class="cell-stat-label">最低</text>
+          <text wx:if="{{calc.vmin}}" class="calc-tag" catchtap="onCalcTap" data-label="最低单体" data-formula="{{formulas.vmin}}">算</text>
+        </view>
+        <text class="cell-stat-val low">{{cellMinText}} mV</text>
+      </view>
+      <view class="cell-stat">
+        <view class="cell-stat-label-row">
+          <text class="cell-stat-label">压差</text>
+          <text wx:if="{{calc.vdiff}}" class="calc-tag" catchtap="onCalcTap" data-label="压差" data-formula="{{formulas.vdiff}}">算</text>
+        </view>
+        <text class="cell-stat-val accent">{{cellDiffText}} mV</text>
+      </view>
+    </view>
     <view class="cells-grid">
       <view wx:for="{{cells}}" wx:key="id" class="{{item.cls}}">
         <text class="cell-no">{{item.no}}</text>
         <text class="cell-val">{{item.text}}<text wx:if="{{item.text !== '--'}}" class="cell-unit">mV</text></text>
       </view>
     </view>
+    <view class="cell-legend">
+      <text class="legend-max">红=最高</text>
+      <text class="legend-min">黄=最低</text>
+    </view>
   </view>
-  <view class="cell-legend">
-    <text class="legend-max">红=最高</text>
-    <text class="legend-min">黄=最低</text>
-  </view>
+  </block>
 
-  <!-- 电池温度 -->
-  <view class="section-label">
+  <!-- 分块 3：电池温度 -->
+  <view class="section-label" bindtap="onToggle" data-k="Temps">
     <text>电池温度</text>
-    <text class="section-note">{{probeCountText}} 路探头 · ℃</text>
+    <view class="section-right">
+      <text class="section-note">{{probeCountText}} 路探头 · ℃</text>
+      <text class="section-toggle">{{openTemps ? '收起' : '展开'}}</text>
+    </view>
   </view>
+  <block wx:if="{{openTemps}}">
   <view class="card temp-summary-card">
     <view class="cell-stat">
-      <text class="cell-stat-label">最高温度</text>
+      <view class="cell-stat-label-row">
+        <text class="cell-stat-label">最高温度</text>
+        <text wx:if="{{calc.tmax}}" class="calc-tag" catchtap="onCalcTap" data-label="最高温度" data-formula="{{formulas.tmax}}">算</text>
+      </view>
       <text class="cell-stat-val hot">{{tempMaxText}} ℃</text>
     </view>
     <view class="cell-stat">
-      <text class="cell-stat-label">最低温度</text>
+      <view class="cell-stat-label-row">
+        <text class="cell-stat-label">最低温度</text>
+        <text wx:if="{{calc.tmin}}" class="calc-tag" catchtap="onCalcTap" data-label="最低温度" data-formula="{{formulas.tmin}}">算</text>
+      </view>
       <text class="cell-stat-val low">{{tempMinText}} ℃</text>
     </view>
     <view class="cell-stat">
-      <text class="cell-stat-label">温差</text>
+      <view class="cell-stat-label-row">
+        <text class="cell-stat-label">温差</text>
+        <text wx:if="{{calc.tempDiff}}" class="calc-tag" catchtap="onCalcTap" data-label="温差" data-formula="{{formulas.tempDiff}}">算</text>
+      </view>
       <text class="cell-stat-val accent">{{tempDiffText}} ℃</text>
     </view>
     <view class="cell-stat">
-      <text class="cell-stat-label">平均温度</text>
+      <view class="cell-stat-label-row">
+        <text class="cell-stat-label">平均温度</text>
+        <text wx:if="{{calc.tavg}}" class="calc-tag" catchtap="onCalcTap" data-label="平均温度" data-formula="{{formulas.tavg}}">算</text>
+      </view>
       <text class="cell-stat-val">{{tempAvgText}} ℃</text>
     </view>
   </view>
@@ -170,13 +207,17 @@
       </view>
     </view>
   </view>
+  </block>
 
-  <!-- CAN 状态 -->
-  <view class="section-label">
+  <!-- 分块 4：CAN 状态 -->
+  <view class="section-label" bindtap="onToggle" data-k="Can">
     <text>CAN 状态</text>
-    <text class="section-note">TWAI 链路 · 帧计数</text>
+    <view class="section-right">
+      <text class="section-note">TWAI 链路 · 帧计数</text>
+      <text class="section-toggle">{{openCan ? '收起' : '展开'}}</text>
+    </view>
   </view>
-  <view class="card can-card">
+  <view wx:if="{{openCan}}" class="card can-card">
     <view class="kv-grid">
       <view class="kv-item">
         <text class="kv-label">模式</text>
@@ -215,54 +256,5 @@
         <view class="kv-val">{{canUptimeText}}</view>
       </view>
     </view>
-  </view>
-
-  <!-- 历史统计（设备端存储，连接后自动同步） -->
-  <view class="section-label">
-    <text>历史统计</text>
-    <text class="section-note">设备存储 · 自动同步</text>
-  </view>
-  <view class="card hist-card">
-    <view class="kv-grid">
-      <view class="kv-item">
-        <text class="kv-label">记录条数</text>
-        <view class="kv-val">{{histCount}}</view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">最近记录</text>
-        <view class="kv-val">{{histLastTime}}</view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">CAN 累计帧</text>
-        <view class="kv-val">{{histCanTotal}}</view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">平均帧率</text>
-        <view class="kv-val">{{histFps}} <text class="kv-unit">帧/s</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">SOC 区间</text>
-        <view class="kv-val">{{histSoc}} <text class="kv-unit">%</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">单体区间</text>
-        <view class="kv-val">{{histCell}} <text class="kv-unit">mV</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">温度峰值</text>
-        <view class="kv-val">{{histTemp}} <text class="kv-unit">℃</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">车速峰值</text>
-        <view class="kv-val">{{histSpd}} <text class="kv-unit">km/h</text></view>
-      </view>
-    </view>
-    <view class="hist-actions">
-      <button class="hist-btn" size="mini" bindtap="onExportCsv">导出</button>
-      <button class="hist-btn" size="mini" bindtap="onImport">导入</button>
-      <button class="hist-btn" size="mini" bindtap="onUploadOss">上传</button>
-      <button class="hist-btn ghost" size="mini" bindtap="onOssSettings">配置</button>
-    </view>
-    <view wx:if="{{ossMsg}}" class="hist-msg">{{ossMsg}}</view>
   </view>
 </view>

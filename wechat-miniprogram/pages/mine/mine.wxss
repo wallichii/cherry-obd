@@ -1,0 +1,171 @@
+/* 页面纵向撑满，协议说明固定在底部 */
+.page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24rpx;
+}
+
+/* 个人卡片 */
+.profile-card {
+  margin-top: 16rpx;
+  padding: 30rpx 28rpx;
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(135deg, #e3f6ec 0%, #f8fdfa 62%, #ffffff 100%);
+  border: 2rpx solid #d5ede0;
+  box-shadow: 0 8rpx 24rpx rgba(10, 122, 69, 0.06);
+}
+
+.avatar-btn {
+  /* 微信 button 自带宽度/圆角样式，需用 !important 保证头像区域是正方形 */
+  width: 120rpx !important;
+  height: 120rpx !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  flex: none;
+  display: block;
+  box-sizing: border-box;
+  border-radius: 50% !important;
+  overflow: hidden;
+  background: transparent !important;
+  line-height: 1 !important;
+  box-shadow: 0 0 0 6rpx rgba(255, 255, 255, 0.9), 0 6rpx 16rpx rgba(10, 122, 69, 0.12);
+}
+
+.avatar-btn::after {
+  border: none;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+}
+
+.avatar-placeholder {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  background-color: var(--green-soft);
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill='%230a7a45'%20d='M12%2012a5%205%200%201%200%200-10%205%205%200%200%200%200%2010zm0%202c-4.4%200-8%202.2-8%205v1h16v-1c0-2.8-3.6-5-8-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 60rpx 60rpx;
+}
+
+.profile-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.nickname-input {
+  height: 54rpx;
+  line-height: 54rpx;
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.profile-ph {
+  color: var(--sub);
+  font-weight: 400;
+}
+
+.profile-sub {
+  font-size: 20rpx;
+  color: var(--sub);
+  line-height: 1.4;
+}
+
+/* 统一功能卡片：5 行菜单按内容紧凑排布 */
+.menu-card {
+  margin-top: 20rpx;
+  padding: 0 28rpx;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  padding: 20rpx 0;
+  border-bottom: 2rpx solid var(--line);
+}
+
+.menu-item:last-child {
+  border-bottom: none;
+}
+
+.menu-ico {
+  width: 60rpx;
+  height: 60rpx;
+  flex: none;
+  border-radius: 16rpx;
+  background: var(--green-soft);
+  color: var(--green-deep);
+  font-family: var(--mono);
+  font-size: 20rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menu-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.menu-title {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.menu-sub {
+  font-size: 24rpx;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-arrow {
+  flex: none;
+  font-size: 40rpx;
+  color: var(--faint);
+  line-height: 1;
+}
+
+.backup-msg {
+  flex: none;
+  padding: 0 0 20rpx;
+  font-size: 22rpx;
+  color: var(--sub);
+  word-break: break-all;
+  line-height: 1.5;
+}
+
+/* 底部说明 */
+.about-foot {
+  margin-top: auto;
+  padding-top: 28rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 20rpx;
+  color: var(--faint);
+  line-height: 1.5;
+}

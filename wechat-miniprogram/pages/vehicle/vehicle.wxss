@@ -1,40 +1,32 @@
-.hero-card {
-  padding: 30rpx 32rpx 28rpx;
+.overview-card {
+  margin-top: 20rpx;
 }
 
-.speed-row {
+.overview-main {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  gap: 28rpx;
+  margin-top: 22rpx;
+}
+
+.overview-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   gap: 16rpx;
-  margin-top: 12rpx;
-}
-
-.speed-num {
-  font-family: var(--mono);
-  font-size: 120rpx;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -1rpx;
-  font-variant-numeric: tabular-nums;
-}
-
-.speed-unit {
-  font-size: 28rpx;
-  color: var(--faint);
-  font-family: var(--mono);
 }
 
 .hero-pills {
   display: flex;
   gap: 16rpx;
-  margin-top: 24rpx;
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 12rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--sub);
   background: var(--bg);
   border: 2rpx solid var(--line);
@@ -74,43 +66,373 @@
   }
 }
 
-.mini-grid {
+/* 快捷指标：单卡 4 列紧凑展示 */
+.quick-card {
   margin-top: 20rpx;
+  padding: 22rpx 24rpx;
+}
+
+.quick-grid {
   display: flex;
-  flex-wrap: wrap;
-  gap: 20rpx;
+  align-items: stretch;
+  gap: 8rpx;
 }
 
-.mini {
-  width: calc(50% - 10rpx);
-  padding: 24rpx 26rpx;
+.quick-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  padding: 0 8rpx;
+  border-left: 2rpx solid var(--line);
 }
 
-.mini-val {
-  margin-top: 16rpx;
-  font-family: var(--mono);
-  font-size: 44rpx;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.quick-item:first-child {
+  border-left: none;
+  padding-left: 0;
 }
 
-.mini-unit {
+.quick-label-row {
+  height: 30rpx;
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  min-width: 0;
+}
+
+.quick-label {
   font-size: 22rpx;
+  line-height: 1;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.quick-item .calc-tag {
+  margin-left: 0;
+  line-height: 1;
+}
+
+.quick-val {
+  font-family: var(--mono);
+  font-size: 34rpx;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.quick-unit {
+  font-size: 20rpx;
   color: var(--faint);
   font-weight: 400;
-  margin-left: 4rpx;
-}
-
-.cell-card {
-  margin-top: 20rpx;
-  padding: 24rpx 28rpx;
-}
-
-.bms-more-card {
-  margin-top: 20rpx;
-  padding: 24rpx 28rpx 8rpx;
+  margin-left: 2rpx;
 }
 
 .kv-grid {
   margin-top: 8rpx;
+}
+
+/* 报告切换栏：吸顶常驻，内嵌胶囊轨道 */
+.report-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 16rpx -32rpx 0;
+  padding: 10rpx 32rpx 12rpx;
+  background: var(--bg);
+}
+
+.report-tab-track {
+  display: flex;
+  gap: 6rpx;
+  padding: 8rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2rpx solid var(--line);
+  box-shadow: 0 8rpx 22rpx rgba(17, 34, 28, 0.05);
+  box-sizing: border-box;
+}
+
+.report-tab {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 16rpx 0;
+  border-radius: 18rpx;
+  font-size: 24rpx;
+  font-weight: 500;
+  color: var(--sub);
+  background: transparent;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
+}
+
+.report-tab-hover {
+  transform: scale(0.97);
+}
+
+.report-tab.active {
+  color: #ffffff;
+  font-weight: 600;
+  background: linear-gradient(135deg, #12b568 0%, #0a7a45 100%);
+  box-shadow: 0 6rpx 16rpx rgba(10, 122, 69, 0.26), inset 0 1rpx 0 rgba(255, 255, 255, 0.22);
+}
+
+.tab-ico {
+  width: 32rpx;
+  height: 32rpx;
+  flex: none;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  transition: transform 0.2s ease;
+}
+
+.report-tab.active .tab-ico {
+  transform: scale(1.04);
+}
+
+/* 页面纵向撑满，报告无数据时卡片占满剩余高度 */
+.page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 报告内容切换动画（三个独立 keyframes，保证每次切换都重新触发） */
+.report-body {
+  margin-top: 16rpx;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.report-body.tab-stats {
+  animation: reportInStats 0.22s ease;
+}
+
+.report-body.tab-vdiff {
+  animation: reportInVdiff 0.22s ease;
+}
+
+.report-body.tab-sessions {
+  animation: reportInSessions 0.22s ease;
+}
+
+@keyframes reportInStats {
+  from { opacity: 0; transform: translateY(10rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes reportInVdiff {
+  from { opacity: 0; transform: translateY(10rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes reportInSessions {
+  from { opacity: 0; transform: translateY(10rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.tab-ico-stats {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill='%235f736c'%20d='M4%2020h16v2H2V2h2v18zm4-2V10h3v8H8zm5%200V6h3v12h-3zm5%200v-5h3v5h-3z'/%3E%3C/svg%3E");
+}
+
+.report-tab.active .tab-ico-stats {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill='%23ffffff'%20d='M4%2020h16v2H2V2h2v18zm4-2V10h3v8H8zm5%200V6h3v12h-3zm5%200v-5h3v5h-3z'/%3E%3C/svg%3E");
+}
+
+.tab-ico-vdiff {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill='none'%20stroke='%235f736c'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%20d='M3%2017l5-6%204%204%206-8%203%204'/%3E%3Ccircle%20cx='8'%20cy='11'%20r='1.6'%20fill='%235f736c'/%3E%3Ccircle%20cx='12'%20cy='15'%20r='1.6'%20fill='%235f736c'/%3E%3Ccircle%20cx='18'%20cy='7'%20r='1.6'%20fill='%235f736c'/%3E%3C/svg%3E");
+}
+
+.report-tab.active .tab-ico-vdiff {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill='none'%20stroke='%23ffffff'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%20d='M3%2017l5-6%204%204%206-8%203%204'/%3E%3Ccircle%20cx='8'%20cy='11'%20r='1.6'%20fill='%23ffffff'/%3E%3Ccircle%20cx='12'%20cy='15'%20r='1.6'%20fill='%23ffffff'/%3E%3Ccircle%20cx='18'%20cy='7'%20r='1.6'%20fill='%23ffffff'/%3E%3C/svg%3E");
+}
+
+.tab-ico-sess {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill='%235f736c'%20d='M13.2%202%204.5%2013.6h5.2L8.6%2022l10.9-12.1h-5.4z'/%3E%3C/svg%3E");
+}
+
+.report-tab.active .tab-ico-sess {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill='%23ffffff'%20d='M13.2%202%204.5%2013.6h5.2L8.6%2022l10.9-12.1h-5.4z'/%3E%3C/svg%3E");
+}
+
+.report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-bottom: 12rpx;
+}
+
+.report-title {
+  font-size: 26rpx;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.report-note {
+  font-size: 20rpx;
+  color: var(--faint);
+}
+
+/* 统计报告分区 */
+.section-label {
+  margin: 32rpx 4rpx 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 26rpx;
+  color: var(--sub);
+  letter-spacing: 0.8rpx;
+}
+
+.section-note {
+  font-size: 22rpx;
+  color: var(--faint);
+  letter-spacing: 0;
+}
+
+.hist-card {
+  padding: 20rpx 28rpx 24rpx;
+  margin-bottom: 20rpx;
+}
+
+/* 压差-SOC 趋势 */
+.vs-card {
+  padding: 20rpx 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.vs-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 10rpx 0;
+}
+
+.vs-label {
+  width: 100rpx;
+  flex: none;
+  font-family: var(--mono);
+  font-size: 22rpx;
+  color: var(--sub, #5f736c);
+}
+
+.vs-track {
+  flex: 1;
+  height: 16rpx;
+  border-radius: 8rpx;
+  background: var(--bg, #f2f7f4);
+  overflow: hidden;
+}
+
+.vs-bar {
+  height: 100%;
+  border-radius: 8rpx;
+  background: var(--green-deep, #0a7a45);
+  opacity: 0.85;
+}
+
+.vs-val {
+  width: 170rpx;
+  flex: none;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 22rpx;
+  color: var(--sub, #5f736c);
+}
+
+.hist-empty {
+  padding: 16rpx 0;
+  font-size: 24rpx;
+  color: var(--faint, #93a39c);
+}
+
+/* 压差-SOC / 充电会话无数据时，卡片撑满剩余高度，空态居中 */
+.vs-card.empty-fill,
+.sess-card.empty-fill {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.vs-card.empty-fill .hist-empty,
+.sess-card.empty-fill .hist-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx 0;
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* 充电会话报告 */
+.sess-card {
+  padding: 8rpx 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.sess-item {
+  padding: 18rpx 0;
+  border-bottom: 2rpx solid var(--line, #e2eae6);
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.sess-item:last-child {
+  border-bottom: none;
+}
+
+.sess-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sess-time {
+  font-family: var(--mono);
+  font-size: 26rpx;
+  color: var(--ink, #11221c);
+}
+
+.sess-dur {
+  font-family: var(--mono);
+  font-size: 24rpx;
+  color: var(--sub, #5f736c);
+}
+
+.sess-mid {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.sess-soc {
+  font-family: var(--mono);
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--green-deep, #0a7a45);
+}
+
+.sess-kwh {
+  font-family: var(--mono);
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--ink, #11221c);
+}
+
+.sess-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 12rpx;
+  font-size: 22rpx;
+  color: var(--faint, #93a39c);
 }

@@ -15,7 +15,7 @@ page {
   background: var(--bg);
   color: var(--ink);
   font-family: "PingFang SC", "Helvetica Neue", "SF Pro Text", system-ui, sans-serif;
-  font-size: 28rpx;
+  font-size: 30rpx;
 }
 
 view,
@@ -44,20 +44,20 @@ text {
 }
 
 .kv-label {
-  font-size: 20rpx;
+  font-size: 22rpx;
   color: var(--faint);
 }
 
 .kv-val {
   font-family: var(--mono);
-  font-size: 28rpx;
+  font-size: 30rpx;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .kv-unit {
-  font-size: 18rpx;
+  font-size: 20rpx;
   color: var(--faint);
   font-weight: 400;
   margin-left: 2rpx;
@@ -78,19 +78,40 @@ text {
 }
 
 .card-label {
-  font-size: 24rpx;
+  font-size: 26rpx;
   letter-spacing: 0.8rpx;
   color: var(--sub);
 }
 
 .src-tag {
   font-family: var(--mono);
-  font-size: 20rpx;
+  font-size: 22rpx;
   color: var(--faint);
   border: 2rpx solid var(--line);
   border-radius: 8rpx;
   padding: 2rpx 10rpx;
   white-space: nowrap;
+}
+
+/* 计算字段标识：设备端 meta 标注为计算值的字段，点击展示公式 */
+.calc-tag {
+  font-size: 18rpx;
+  line-height: 1;
+  color: var(--green-deep);
+  border: 2rpx solid currentColor;
+  border-radius: 6rpx;
+  padding: 2rpx 6rpx;
+  margin-left: 6rpx;
+  flex: none;
+}
+
+.card-top-left,
+.kv-label-row,
+.cell-stat-label-row {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  min-width: 0;
 }
 
 /* 状态圆点 */
@@ -116,7 +137,7 @@ text {
   align-items: center;
   gap: 14rpx;
   padding: 12rpx 8rpx 24rpx;
-  font-size: 24rpx;
+  font-size: 26rpx;
   color: var(--sub);
 }
 
@@ -126,7 +147,7 @@ text {
 
 .conn-name {
   font-family: var(--mono);
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 600;
   color: var(--ink);
 }
@@ -305,7 +326,7 @@ text {
 }
 
 .soc-num {
-  font-size: 38rpx;
+  font-size: 42rpx;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -314,7 +335,7 @@ text {
 }
 
 .soc-pct {
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 600;
   color: var(--sub);
   margin-left: 2rpx;
@@ -336,7 +357,7 @@ text {
   align-items: center;
   justify-content: center;
   gap: 6rpx;
-  font-size: 20rpx;
+  font-size: 22rpx;
   color: var(--faint);
   margin-top: 6rpx;
 }
@@ -426,19 +447,19 @@ text {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  font-size: 24rpx;
+  font-size: 26rpx;
   color: var(--sub);
 }
 
 .stat-val {
   font-family: var(--mono);
-  font-size: 28rpx;
+  font-size: 30rpx;
   font-weight: 600;
   color: var(--ink);
 }
 
 .stat-unit {
-  font-size: 20rpx;
+  font-size: 22rpx;
   color: var(--faint);
   font-weight: 400;
   margin-left: 2rpx;
@@ -458,13 +479,13 @@ text {
 }
 
 .cell-stat-label {
-  font-size: 20rpx;
+  font-size: 22rpx;
   color: var(--faint);
 }
 
 .cell-stat-val {
   font-family: var(--mono);
-  font-size: 26rpx;
+  font-size: 28rpx;
   font-weight: 600;
 }
 

@@ -558,8 +558,8 @@ function errMsgOf(res) {
 
 // ===== 上传 / 列表 / 下载 =====
 
-// PUT 上传 CSV 文本，resolve({ objectKey })
-function uploadCsv(content, objectKey) {
+// PUT 上传自定义备份文本（.cob），resolve({ objectKey })
+function uploadBackup(content, objectKey) {
   return new Promise(function (resolve, reject) {
     const cfg = getConfig()
     if (!isConfigured(cfg)) {
@@ -567,7 +567,7 @@ function uploadCsv(content, objectKey) {
       return
     }
     const date = new Date()
-    const contentType = 'text/csv;charset=utf-8'
+    const contentType = 'application/json;charset=utf-8'
     const headers = signRequest(cfg, {
       method: 'PUT',
       date: date,
@@ -655,8 +655,8 @@ function utf8Decode(bytes) {
   return out
 }
 
-// 下载对象文本（CSV）
-function downloadCsv(objectKey) {
+// 下载对象文本（自定义备份 .cob）
+function downloadBackup(objectKey) {
   return new Promise(function (resolve, reject) {
     const cfg = getConfig()
     if (!isConfigured(cfg)) {
@@ -697,9 +697,9 @@ module.exports = {
   clearConfig: clearConfig,
   isConfigured: isConfigured,
   buildObjectKey: buildObjectKey,
-  uploadCsv: uploadCsv,
+  uploadBackup: uploadBackup,
   listObjects: listObjects,
-  downloadCsv: downloadCsv,
+  downloadBackup: downloadBackup,
   // 导出给测试用
   _sha1: sha1,
   _sha256: sha256,

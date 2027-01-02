@@ -1,13 +1,13 @@
 .hero-title {
   margin-top: 8rpx;
-  font-size: 48rpx;
+  font-size: 52rpx;
   font-weight: 600;
   letter-spacing: 0.4rpx;
 }
 
 .hero-sub {
   margin-top: 12rpx;
-  font-size: 26rpx;
+  font-size: 28rpx;
   color: var(--sub);
 }
 
@@ -20,7 +20,7 @@
   background: var(--card);
   border: 2rpx solid var(--line);
   border-radius: 24rpx;
-  font-size: 24rpx;
+  font-size: 26rpx;
   color: var(--sub);
 }
 
@@ -35,7 +35,7 @@
 }
 
 .bt-status-right {
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--faint);
 }
 
@@ -44,7 +44,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 24rpx;
+  font-size: 26rpx;
   letter-spacing: 1.2rpx;
   color: var(--sub);
 }
@@ -53,7 +53,7 @@
   display: flex;
   align-items: center;
   gap: 10rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--faint);
   letter-spacing: 0;
 }
@@ -74,7 +74,7 @@
 }
 
 .scan-refresh {
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--green-deep);
   letter-spacing: 0;
 }
@@ -109,7 +109,7 @@
 
 .device-ico-text {
   font-family: var(--mono);
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 700;
   letter-spacing: 0.5rpx;
 }
@@ -121,14 +121,14 @@
 
 .device-name {
   font-family: var(--mono);
-  font-size: 26rpx;
+  font-size: 28rpx;
   font-weight: 600;
   color: var(--ink);
 }
 
 .device-meta {
   margin-top: 6rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--faint);
   display: flex;
   align-items: center;
@@ -136,7 +136,7 @@
 }
 
 .badge-soft {
-  font-size: 20rpx;
+  font-size: 22rpx;
   color: var(--green-deep);
   background: var(--green-soft);
   border-radius: 8rpx;
@@ -145,14 +145,19 @@
 
 .btn-connect {
   flex: none;
-  font-size: 24rpx;
+  height: 68rpx;
+  padding: 0 28rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-size: 26rpx;
   font-weight: 600;
   color: #ffffff;
   background: var(--green);
   border: 2rpx solid var(--green);
-  border-radius: 999rpx;
-  padding: 14rpx 30rpx;
-  line-height: 1.4;
+  border-radius: 16rpx;
+  line-height: 1;
 }
 
 .btn-connect.ghost {
@@ -204,12 +209,12 @@
 }
 
 .empty-title {
-  font-size: 26rpx;
+  font-size: 28rpx;
   color: var(--sub);
 }
 
 .empty-sub {
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--faint);
 }
 
@@ -222,7 +227,7 @@
 }
 
 .tips-title {
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 600;
   color: var(--sub);
 }
@@ -238,7 +243,7 @@
   display: flex;
   align-items: center;
   gap: 14rpx;
-  font-size: 24rpx;
+  font-size: 26rpx;
   color: var(--sub);
 }
 
@@ -249,7 +254,7 @@
   text-align: center;
   border-radius: 50%;
   font-family: var(--mono);
-  font-size: 20rpx;
+  font-size: 22rpx;
   font-weight: 600;
   color: var(--green-deep);
   background: var(--green-soft);
@@ -260,7 +265,7 @@
   margin-top: 16rpx;
   padding-top: 16rpx;
   border-top: 2rpx dashed #cbd8d3;
-  font-size: 22rpx;
+  font-size: 24rpx;
   line-height: 1.7;
   color: var(--faint);
 }

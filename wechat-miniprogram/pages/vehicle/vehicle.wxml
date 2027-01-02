@@ -11,195 +11,213 @@
     </view>
   </view>
 
-  <!-- 当前车速 -->
-  <view class="card hero-card">
+  <!-- 实时概览：SOC 水位环 + 状态胶囊 + 关键指标 -->
+  <view class="card overview-card">
     <view class="card-top">
-      <text class="card-label">当前车速</text>
-      <text class="src-tag">OBD · 0x0D</text>
-    </view>
-    <view class="speed-row">
-      <text class="speed-num">{{speedText}}</text>
-      <text class="speed-unit">km/h</text>
-    </view>
-    <view class="hero-pills">
-      <view class="{{readyPillClass}}">
-        <view wx:if="{{charging}}" class="bolt-ico pill-bolt"></view>
-        <view wx:else class="{{readyDotClass}}"></view>
-        <text>{{readyText}}</text>
-      </view>
-      <view class="pill">
-        <text>挡位 --</text>
-      </view>
-    </view>
-  </view>
-
-  <!-- 电池概况 -->
-  <view class="card pack-card">
-    <view class="soc-ring {{charging ? 'charging' : ''}} {{onWater ? 'on-water' : ''}} {{socLevelClass}}">
-      <view class="soc-ring-box">
-        <view wx:if="{{socHasWater}}" class="soc-water-body" style="{{socWaterStyle}}"></view>
-        <view wx:if="{{charging && socHasWater}}" class="soc-wave-wrap" style="{{socWaveStyle}}">
-          <view class="soc-wave soc-wave-a"></view>
-          <view class="soc-wave soc-wave-b"></view>
-        </view>
-        <view class="soc-ring-gloss"></view>
-      </view>
-      <view class="soc-center">
-        <view class="soc-readout">
-          <text class="soc-num">{{socText}}</text>
-          <text wx:if="{{socText !== '--'}}" class="soc-pct">%</text>
-        </view>
-      </view>
-      <view class="soc-label {{charging ? 'charging' : ''}}">
-        <view wx:if="{{charging}}" class="bolt-ico label-bolt"></view>
-        <text>{{charging ? '充电中 · SOC' : '电池电量 SOC'}}</text>
-      </view>
-    </view>
-    <view class="pack-stats">
-      <view class="stat-row">
-        <text>总电压</text>
-        <view class="stat-val">{{packVoltText}} <text class="stat-unit">V</text></view>
-      </view>
-      <view class="stat-row">
-        <text>总电流</text>
-        <view class="stat-val">{{packCurText}} <text class="stat-unit">A</text></view>
-      </view>
-      <view class="stat-row">
-        <text>实时功率</text>
-        <view class="stat-val">{{packPowerText}} <text class="stat-unit">kW</text></view>
-      </view>
-    </view>
-  </view>
-
-  <!-- 指标网格 -->
-  <view class="mini-grid">
-    <view class="card mini">
-      <view class="card-top">
-        <text class="card-label">电机转速</text>
-        <text class="src-tag">OBD</text>
-      </view>
-      <view class="mini-val">{{rpmText}} <text class="mini-unit">rpm</text></view>
-    </view>
-    <view class="card mini">
-      <view class="card-top">
-        <text class="card-label">冷却液温度</text>
-        <text class="src-tag">OBD</text>
-      </view>
-      <view class="mini-val">{{coolText}} <text class="mini-unit">℃</text></view>
-    </view>
-    <view class="card mini">
-      <view class="card-top">
-        <text class="card-label">控制模块电压</text>
-        <text class="src-tag">OBD</text>
-      </view>
-      <view class="mini-val">{{voltText}} <text class="mini-unit">V</text></view>
-    </view>
-    <view class="card mini">
-      <view class="card-top">
-        <text class="card-label">电池最高温度</text>
-        <text class="src-tag">BMS</text>
-      </view>
-      <view class="mini-val">{{bmsTempText}} <text class="mini-unit">℃</text></view>
-    </view>
-  </view>
-
-  <!-- 单体电压摘要 -->
-  <view class="card cell-card">
-    <view class="card-top">
-      <text class="card-label">单体电压</text>
+      <text class="card-label">实时概览</text>
       <text class="src-tag">BMS</text>
     </view>
-    <view class="cell-stats">
-      <view class="cell-stat">
-        <text class="cell-stat-label">最高单体</text>
-        <text class="cell-stat-val">{{cellMaxText}} mV</text>
+    <view class="overview-main">
+      <view class="soc-ring {{charging ? 'charging' : ''}} {{onWater ? 'on-water' : ''}} {{socLevelClass}}">
+        <view class="soc-ring-box">
+          <view wx:if="{{socHasWater}}" class="soc-water-body" style="{{socWaterStyle}}"></view>
+          <view wx:if="{{charging && socHasWater}}" class="soc-wave-wrap" style="{{socWaveStyle}}">
+            <view class="soc-wave soc-wave-a"></view>
+            <view class="soc-wave soc-wave-b"></view>
+          </view>
+          <view class="soc-ring-gloss"></view>
+        </view>
+        <view class="soc-center">
+          <view class="soc-readout">
+            <text class="soc-num">{{socText}}</text>
+            <text wx:if="{{socText !== '--'}}" class="soc-pct">%</text>
+          </view>
+        </view>
+        <view class="soc-label {{charging ? 'charging' : ''}}">
+          <view wx:if="{{charging}}" class="bolt-ico label-bolt"></view>
+          <text>{{charging ? '充电中 · SOC' : '电池电量 SOC'}}</text>
+        </view>
       </view>
-      <view class="cell-stat">
-        <text class="cell-stat-label">最低单体</text>
-        <text class="cell-stat-val">{{cellMinText}} mV</text>
-      </view>
-      <view class="cell-stat">
-        <text class="cell-stat-label">压差</text>
-        <text class="cell-stat-val accent">{{cellDiffText}} mV</text>
+      <view class="overview-side">
+        <view class="hero-pills">
+          <view class="{{readyPillClass}}">
+            <view wx:if="{{charging}}" class="bolt-ico pill-bolt"></view>
+            <view wx:else class="{{readyDotClass}}"></view>
+            <text>{{stateText}}</text>
+          </view>
+        </view>
+        <view class="pack-stats">
+          <view class="stat-row">
+            <text>总电压</text>
+            <view class="stat-val">{{packVoltText}} <text class="stat-unit">V</text></view>
+          </view>
+          <view class="stat-row">
+            <text>总电流</text>
+            <view class="stat-val">{{packCurText}} <text class="stat-unit">A</text></view>
+          </view>
+          <view class="stat-row">
+            <text>实时功率</text>
+            <view class="stat-val">{{packPowerText}} <text class="stat-unit">kW</text></view>
+          </view>
+          <view class="stat-row">
+            <text>12V 电压</text>
+            <view class="stat-val">{{bmsV12Text}} <text class="stat-unit">V</text></view>
+          </view>
+        </view>
       </view>
     </view>
   </view>
 
-  <!-- 电池与整车详细信息 -->
-  <view class="card bms-more-card">
-    <view class="card-top">
-      <text class="card-label">电池与整车信息</text>
-      <text class="src-tag">BMS</text>
-    </view>
-    <view class="kv-grid">
-      <view class="kv-item">
-        <text class="kv-label">剩余电量</text>
-        <view class="kv-val">{{bmsRemainText}} <text class="kv-unit">kWh</text></view>
+  <!-- 快捷指标（4 列紧凑，更多明细见「明细」页） -->
+  <view class="card quick-card">
+    <view class="quick-grid">
+      <view class="quick-item">
+        <view class="quick-label-row"><text class="quick-label">续航</text></view>
+        <view class="quick-val">{{rangeText}} <text class="quick-unit">km</text></view>
       </view>
-      <view class="kv-item">
-        <text class="kv-label">总电量</text>
-        <view class="kv-val">{{bmsTotalText}} <text class="kv-unit">kWh</text></view>
+      <view class="quick-item">
+        <view class="quick-label-row"><text class="quick-label">电池健康</text></view>
+        <view class="quick-val">{{sohText}} <text class="quick-unit">%</text></view>
       </view>
-      <view class="kv-item">
-        <text class="kv-label">母线电压</text>
-        <view class="kv-val">{{bmsBusVoltText}} <text class="kv-unit">V</text></view>
+      <view class="quick-item">
+        <view class="quick-label-row">
+          <text class="quick-label">剩余电量</text>
+          <text wx:if="{{calc.remain}}" class="calc-tag" catchtap="onCalcTap" data-label="剩余电量" data-formula="{{formulas.remain}}">算</text>
+        </view>
+        <view class="quick-val">{{bmsRemainText}} <text class="quick-unit">kWh</text></view>
       </view>
-      <view class="kv-item">
-        <text class="kv-label">单体求和</text>
-        <view class="kv-val">{{bmsSumVoltText}} <text class="kv-unit">V</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">12V 电压</text>
-        <view class="kv-val">{{bmsV12Text}} <text class="kv-unit">V</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">电池组功率</text>
-        <view class="kv-val">{{bmsPackPowerText}} <text class="kv-unit">kW</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">续航</text>
-        <view class="kv-val">{{rangeText}} <text class="kv-unit">km</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">电池健康</text>
-        <view class="kv-val">{{sohText}} <text class="kv-unit">%</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">已装电芯</text>
-        <view class="kv-val">{{cellCountText}}</view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">温度探头</text>
-        <view class="kv-val">{{probeCountText}} <text class="kv-unit">路</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">最高温度</text>
-        <view class="kv-val">{{tempMaxText}} <text class="kv-unit">℃</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">最低温度</text>
-        <view class="kv-val">{{tempMinText}} <text class="kv-unit">℃</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">平均温度</text>
-        <view class="kv-val">{{tempAvgText}} <text class="kv-unit">℃</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">本次里程</text>
-        <view class="kv-val">{{tripText}} <text class="kv-unit">km</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">百公里电耗</text>
-        <view class="kv-val">{{consText}} <text class="kv-unit">kWh/100km</text></view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">上电状态</text>
-        <view class="kv-val">{{readyText}}</view>
-      </view>
-      <view class="kv-item">
-        <text class="kv-label">休眠状态</text>
-        <view class="kv-val">{{sleepText}}</view>
+      <view class="quick-item">
+        <view class="quick-label-row"><text class="quick-label">总电量</text></view>
+        <view class="quick-val">{{bmsTotalText}} <text class="quick-unit">kWh</text></view>
       </view>
     </view>
+  </view>
+
+  <!-- 统计报告切换栏：吸顶常驻，滑动内容时始终置顶 -->
+  <view class="report-tabs">
+    <view class="report-tab-track">
+      <view class="report-tab {{reportTab === 'stats' ? 'active' : ''}}" data-tab="stats" bindtap="onReportTab" hover-class="report-tab-hover" hover-stay-time="80">
+        <view class="tab-ico tab-ico-stats"></view>
+        <text>统计报告</text>
+      </view>
+      <view class="report-tab {{reportTab === 'vdiff' ? 'active' : ''}}" data-tab="vdiff" bindtap="onReportTab" hover-class="report-tab-hover" hover-stay-time="80">
+        <view class="tab-ico tab-ico-vdiff"></view>
+        <text>压差-SOC</text>
+      </view>
+      <view class="report-tab {{reportTab === 'sessions' ? 'active' : ''}}" data-tab="sessions" bindtap="onReportTab" hover-class="report-tab-hover" hover-stay-time="80">
+        <view class="tab-ico tab-ico-sess"></view>
+        <text>充电会话</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 报告内容区：支持左右滑动切换三个报告 -->
+  <view class="report-body tab-{{reportTab}}" bindtouchstart="onReportTouchStart" bindtouchend="onReportTouchEnd" bindtouchcancel="onReportTouchCancel">
+  <!-- 统计报告：历史统计 + 能量积分 -->
+  <block wx:if="{{reportTab === 'stats'}}">
+    <view class="card hist-card">
+      <view class="report-head">
+        <text class="report-title">历史统计与能量积分</text>
+        <text class="report-note">设备存储 · 自动同步</text>
+      </view>
+      <view class="kv-grid">
+        <view class="kv-item">
+          <text class="kv-label">记录条数</text>
+          <view class="kv-val">{{histCount}}</view>
+        </view>
+        <view class="kv-item">
+          <text class="kv-label">最近记录</text>
+          <view class="kv-val">{{histLastTime}}</view>
+        </view>
+        <view class="kv-item">
+          <text class="kv-label">SOC 区间</text>
+          <view class="kv-val">{{histSoc}} <text class="kv-unit">%</text></view>
+        </view>
+        <view class="kv-item">
+          <text class="kv-label">总压区间</text>
+          <view class="kv-val">{{histPackV}} <text class="kv-unit">V</text></view>
+        </view>
+        <view class="kv-item">
+          <text class="kv-label">单体区间</text>
+          <view class="kv-val">{{histCell}} <text class="kv-unit">mV</text></view>
+        </view>
+        <view class="kv-item">
+          <text class="kv-label">温度区间</text>
+          <view class="kv-val">{{histTemp}} <text class="kv-unit">℃</text></view>
+        </view>
+        <view class="kv-item">
+          <text class="kv-label">充电峰值电流</text>
+          <view class="kv-val">{{histCur}} <text class="kv-unit">A</text></view>
+        </view>
+        <view class="kv-item">
+          <text class="kv-label">充电中记录</text>
+          <view class="kv-val">{{histCharging}} <text class="kv-unit">条</text></view>
+        </view>
+        <view class="kv-item">
+          <text class="kv-label">累计充电能量</text>
+          <view class="kv-val">{{histChgKwh}} <text class="kv-unit">kWh</text></view>
+        </view>
+        <view class="kv-item">
+          <text class="kv-label">累计驱动能量</text>
+          <view class="kv-val">{{histDrvKwh}} <text class="kv-unit">kWh</text></view>
+        </view>
+        <view class="kv-item">
+          <text class="kv-label">累计充电量</text>
+          <view class="kv-val">{{histChgAh}} <text class="kv-unit">Ah</text></view>
+        </view>
+        <view class="kv-item">
+          <text class="kv-label">累计充电时长</text>
+          <view class="kv-val">{{histChgTime}}</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 压差-SOC 趋势 -->
+  <block wx:elif="{{reportTab === 'vdiff'}}">
+    <view class="card vs-card {{vdiffSoc.length ? '' : 'empty-fill'}}">
+      <view class="report-head">
+        <text class="report-title">压差-SOC 趋势</text>
+        <text class="report-note">平均 / 最大压差 · 按 SOC 分箱</text>
+      </view>
+      <view wx:if="{{vdiffSoc.length}}">
+        <view wx:for="{{vdiffSoc}}" wx:key="label" class="vs-row">
+          <text class="vs-label">{{item.label}}</text>
+          <view class="vs-track">
+            <view class="vs-bar" style="width:{{item.width}}%"></view>
+          </view>
+          <text class="vs-val">{{item.avgText}} / {{item.maxText}} mV</text>
+        </view>
+      </view>
+      <view wx:else class="hist-empty">暂无带 SOC/压差 的历史记录</view>
+    </view>
+  </block>
+
+  <!-- 充电会话报告 -->
+  <block wx:else>
+    <view class="card sess-card {{chargeSessions.length ? '' : 'empty-fill'}}">
+      <view class="report-head">
+        <text class="report-title">充电会话报告</text>
+        <text class="report-note">{{histChargeSessionCount}} 次 · 自动切分</text>
+      </view>
+      <view wx:if="{{chargeSessions.length}}">
+        <view wx:for="{{chargeSessions}}" wx:key="key" class="sess-item">
+          <view class="sess-top">
+            <text class="sess-time">{{item.timeText}}</text>
+            <text class="sess-dur">{{item.durationText}}</text>
+          </view>
+          <view class="sess-mid">
+            <text class="sess-soc">{{item.socText}}</text>
+            <text class="sess-kwh">{{item.kwhText}}</text>
+          </view>
+          <view class="sess-bottom">
+            <text>峰值 {{item.curText}} · {{item.pwrText}}</text>
+            <text>温度 {{item.tempText}}</text>
+          </view>
+        </view>
+      </view>
+      <view wx:else class="hist-empty">暂无充电记录（历史中充电标志或充电秒数 > 0）</view>
+    </view>
+  </block>
   </view>
 </view>
